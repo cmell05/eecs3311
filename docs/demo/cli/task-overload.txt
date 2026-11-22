@@ -1,0 +1,5 @@
+Create a GENERAL task titled "Extra exam revision". The deadline is the day
+after tomorrow at 17:00, relative to the reference date supplied by PlanPilot.
+Estimated effort is 6 hours, difficulty is 4 out of 5, and importance is HIGH.
+This is a personal task with no course, assessment weight, or academic type.
+Only propose this task. Do not change availability, deadlines, or schedules.

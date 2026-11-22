@@ -1,0 +1,5 @@
+Create an academic assignment task titled "Finish EECS3311 design review" for
+my existing EECS3311 course. It is due seven days from today at 17:00 local time,
+relative to the reference date supplied by PlanPilot.
+Estimate 3 hours of work, difficulty 3 out of 5, HIGH importance, and an
+assessment weight of 20 percent. Do not create a new course.

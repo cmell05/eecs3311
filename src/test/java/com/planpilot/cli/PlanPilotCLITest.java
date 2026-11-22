@@ -171,6 +171,43 @@ class PlanPilotCLITest {
         assertEquals(1, original.getStudyBlocks().size());
     }
 
+    @Test
+    void recommendationRecoversFromMalformedReplyAndStillRequiresUserApproval() {
+        PlanPilotController controller = aiController("invalid response", """
+                {"impactSummary":"Unfinished work remains.",
+                "recommendedOption":"RESCHEDULE_INCOMPLETE_WORK",
+                "rationale":"Schedule the remaining work."}
+                """);
+        LocalDate date = LocalDate.of(2026, 11, 3);
+        controller.addTask(generalTask("T1", 1));
+        controller.addAvailability(new AvailabilityBlock("A1", date.atTime(9, 0),
+                date.atTime(12, 0), AvailabilityType.AVAILABLE));
+        Schedule original = controller.generateSchedule(date, date);
+        var originalBlocks = java.util.List.copyOf(original.getStudyBlocks());
+
+        String output = runCli("13\nno\n0\n", controller);
+
+        assertTrue(output.contains("Recommended option: RESCHEDULE_INCOMPLETE_WORK"));
+        assertTrue(output.contains("Recommendation not applied."));
+        assertEquals(original.getId(), controller.getCurrentSchedule().orElseThrow().getId());
+        assertEquals(originalBlocks, original.getStudyBlocks());
+    }
+
+    @Test
+    void failedAiRecoveryStillAllowsAnExplicitManualRecoveryAction() {
+        PlanPilotController controller = aiController("invalid advice", "still invalid advice");
+        LocalDate date = LocalDate.of(2026, 11, 3);
+        controller.addTask(generalTask("T1", 2));
+        controller.addAvailability(new AvailabilityBlock("A1", date.atTime(9, 0),
+                date.atTime(10, 0), AvailabilityType.AVAILABLE));
+        String output = runCli("6\n2026-11-03\n2026-11-03\n4\n1\n2026-11-03T11:00\n2026-11-03T13:00\nyes\n0\n", controller);
+
+        assertTrue(output.contains("AI recovery suggestions unavailable:"));
+        assertTrue(output.contains("Choose a manual recovery action"));
+        assertTrue(output.contains("Recovery applied and schedule regenerated."));
+        assertEquals(2, controller.getCurrentSchedule().orElseThrow().getStudyBlocks().size());
+    }
+
     private String runCli(String input) {
         return runCli(input, com.planpilot.config.PlanPilotApplicationFactory.create(
                 directory.resolve(java.util.UUID.randomUUID() + ".json"), java.time.Clock.systemDefaultZone()).controller());

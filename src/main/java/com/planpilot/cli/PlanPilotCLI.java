@@ -24,6 +24,10 @@ import com.planpilot.service.ReplanOption;
 import com.planpilot.service.ScheduleInfeasibleException;
 
 import java.io.PrintStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -46,9 +50,104 @@ public class PlanPilotCLI {
     }
 
     public static void main(String[] args) {
-        PlanPilotCLI cli = new PlanPilotCLI(
-                createDefaultController(), new Scanner(System.in), System.out);
-        cli.run();
+        int status = launch(args, new Scanner(System.in, StandardCharsets.UTF_8),
+                new PrintStream(System.out, true, StandardCharsets.UTF_8),
+                new PrintStream(System.err, true, StandardCharsets.UTF_8),
+                PlanPilotCLI::createDefaultController);
+        if (status != 0) System.exit(status);
+    }
+
+    // Keep process exit at the boundary so argument/file workflows can use fake LLM clients in tests.
+    static int launch(String[] args, Scanner input, PrintStream output, PrintStream errors,
+                      java.util.function.Supplier<PlanPilotController> controllers) {
+        Path inputFile = null;
+        boolean llmApi = false;
+        if (args.length == 1 && args[0].equals("--help")) {
+            printUsage(output);
+            return 0;
+        }
+        try {
+            for (int i = 0; i < args.length; i++) {
+                switch (args[i]) {
+                    case "-LLMAPI" -> {
+                        if (llmApi) throw new IllegalArgumentException();
+                        llmApi = true;
+                    }
+                    case "-input" -> {
+                        if (inputFile != null || i + 1 >= args.length || args[i + 1].startsWith("-"))
+                            throw new IllegalArgumentException();
+                        inputFile = Path.of(args[++i]);
+                    }
+                    default -> throw new IllegalArgumentException();
+                }
+            }
+            if (llmApi && inputFile == null) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException invalid) {
+            errors.println("Error: Invalid arguments. Use -input <file> with optional -LLMAPI, or --help.");
+            printUsage(errors);
+            return 2;
+        }
+
+        String instructions = null;
+        if (inputFile != null) {
+            try {
+                instructions = Files.readString(inputFile, StandardCharsets.UTF_8);
+                if (instructions.isBlank()) {
+                    errors.println("Error: Input file is empty. Supply a UTF-8 task description.");
+                    return 2;
+                }
+            } catch (IOException | SecurityException failure) {
+                errors.println("Error: Cannot read input file. Check that it exists, is readable, and contains UTF-8 text.");
+                return 2;
+            }
+        }
+
+        PlanPilotCLI cli;
+        try {
+            cli = new PlanPilotCLI(controllers.get(), input, output);
+        } catch (RuntimeException failure) {
+            errors.println("Error: Unable to open the PlanPilot workspace. Check your local configuration and workspace file.");
+            return 1;
+        }
+        if (instructions == null) {
+            cli.run();
+            return 0;
+        }
+        if (!cli.controller.isAiAvailable()) {
+            errors.println("Error: Gemini is not configured. Set GEMINI_API_KEY in your environment or local .env file.");
+            return 1;
+        }
+        try {
+            cli.addNaturalLanguageTask(instructions);
+            return 0;
+        } catch (CancelledInput cancelled) {
+            output.println("Task proposal cancelled; nothing was saved.");
+            return 0;
+        } catch (EndOfInput ended) {
+            errors.println("Error: Input ended before confirmation. No task was saved.");
+            return 1;
+        } catch (MissingCourse missing) {
+            errors.println("Error: " + missing.getMessage());
+            return 1;
+        } catch (com.planpilot.ai.LLMClientException failure) {
+            errors.println("Error: Gemini could not provide a valid task proposal. Check connectivity and try again; no task was saved.");
+            return 1;
+        } catch (RuntimeException failure) {
+            // Do not echo provider output, request contents, credentials, or exception stack traces.
+            errors.println("Error: Unable to process or save the task. Check task fields, existing courses, and workspace access.");
+            return 1;
+        }
+    }
+
+    private static void printUsage(PrintStream output) {
+        output.println("Usage: java -jar PlanPilot.jar [-LLMAPI] [-input <file>] | --help");
+        output.println("  No arguments       Open the interactive PlanPilot menu.");
+        output.println("  -input <file>      Interpret one UTF-8 task description using Gemini, review, then exit.");
+        output.println("  -LLMAPI            Explicitly select AI processing; requires -input (AI is already implied).");
+        output.println("  --help             Show help without opening the workspace or calling Gemini.");
+        output.println("File input requires GEMINI_API_KEY in the environment or local .env file.");
+        output.println("Review accept/edit/cancel before saving. Academic tasks require an existing course.");
+        output.println("Exit codes: 0 success/cancellation; 1 configuration/AI/save/confirmation failure; 2 arguments/input-file error.");
     }
 
     public void run() {
@@ -390,8 +489,11 @@ public class PlanPilotCLI {
     }
 
     private void addNaturalLanguageTask() {
-        ParsedTaskData proposal = controller.parseNaturalLanguageTask(
-                prompt("Describe the task: "));
+        addNaturalLanguageTask(prompt("Describe the task: "));
+    }
+
+    private void addNaturalLanguageTask(String instructions) {
+        ParsedTaskData proposal = controller.parseNaturalLanguageTask(instructions);
         while (true) {
             displayTaskProposal(proposal);
             String action = readValue("Proposal action (accept/edit/cancel): ", value -> {
@@ -457,6 +559,7 @@ public class PlanPilotCLI {
                     proposal.estimatedHours(), proposal.difficulty(),
                     proposal.importance());
         }
+        if (controller.getCourses().isEmpty()) throw new MissingCourse();
         Course course = controller.getCourses().stream()
                 .filter(c -> c.getCode().equalsIgnoreCase(proposal.courseCode()) || c.getId().equals(proposal.courseCode()))
                 .findFirst().orElse(null);
@@ -674,8 +777,7 @@ public class PlanPilotCLI {
     private Course chooseCourse() {
         var courses = controller.getCourses();
         if (courses.isEmpty()) {
-            throw new IllegalStateException(
-                    "Add a course before creating an academic task.");
+            throw new MissingCourse();
         }
         output.println("Choose a course:");
         for (int index = 0; index < courses.size(); index++) {
@@ -724,6 +826,12 @@ public class PlanPilotCLI {
 
     private static final class CancelledInput extends RuntimeException { }
     private static final class EndOfInput extends RuntimeException { }
+    private static final class MissingCourse extends IllegalStateException {
+        private MissingCourse() {
+            super("No courses exist in this workspace. Add a course with menu option 2 using the same "
+                    + "-Dplanpilot.progress.file setting, then retry. No task was saved.");
+        }
+    }
 
     private <T> T readValue(String message, java.util.function.Function<String, T> parser) {
         while (true) {

@@ -15,6 +15,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GeminiLLMClientTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Test void structuredRequestsSendJsonMimeTypeAndSchemaWhilePlainTextRemainsUnchanged() throws Exception {
+        AtomicReference<String> encodedRequest = new AtomicReference<>();
+        ObjectMapper recorder = new ObjectMapper() {
+            @Override public String writeValueAsString(Object value) throws com.fasterxml.jackson.core.JsonProcessingException {
+                String json = super.writeValueAsString(value);
+                encodedRequest.set(json);
+                return json;
+            }
+        };
+        var client = new GeminiLLMClient("test-key", request ->
+                new GeminiLLMClient.TransportResponse(200,
+                        "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"{}\"}]}}]}"), recorder);
+        client.generateText("Explain the schedule", "Facts");
+        assertFalse(objectMapper.readTree(encodedRequest.get()).path("generationConfig").has("responseMimeType"));
+        var schema = java.util.Map.<String, Object>of("type", "object", "properties",
+                java.util.Map.of("rationale", java.util.Map.of("type", "string")), "required", java.util.List.of("rationale"));
+        assertEquals("{}", client.generateJson("Return JSON", "Facts", schema));
+        var config = objectMapper.readTree(encodedRequest.get()).path("generationConfig");
+        assertEquals("application/json", config.path("responseMimeType").asText());
+        assertEquals(objectMapper.valueToTree(schema), config.path("responseJsonSchema"));
+        assertFalse(config.has("responseSchema"));
+    }
+
     @Test
     void sendsConfiguredModelRequestAndExtractsText() throws Exception {
         AtomicReference<HttpRequest> capturedRequest = new AtomicReference<>();

@@ -22,6 +22,51 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ScheduleServiceTest {
+    @Test
+    void lateAvailabilityCannotCoverFiftyMinuteDeficitBeforeEarlierDeadlines() {
+        var clock = java.time.Clock.fixed(java.time.Instant.parse("2026-11-22T19:41:57Z"), java.time.ZoneId.of("America/Toronto"));
+        var courses = new CourseService();
+        var tasks = new TaskService(courses);
+        var availability = new AvailabilityService();
+        var course = new com.planpilot.domain.Course("EECS3311", "Software Design");
+        courses.addCourse(course);
+        var exam = new com.planpilot.domain.AcademicTask("Final exam", LocalDateTime.of(2026, 12, 10, 23, 59),
+                8, 3, PriorityLevel.HIGH, course, 40, com.planpilot.domain.AcademicTaskType.EXAM);
+        exam.setCompletedHours(1);
+        var practice = new com.planpilot.domain.AcademicTask("Design practice", LocalDateTime.of(2026, 11, 30, 17, 0),
+                2.5, 3, PriorityLevel.LOW, course, 10, com.planpilot.domain.AcademicTaskType.QUIZ);
+        tasks.createTask(exam); tasks.createTask(practice);
+        availability.addAvailability(new AvailabilityBlock(LocalDateTime.of(2026, 11, 25, 10, 0),
+                LocalDateTime.of(2026, 11, 25, 21, 0), AvailabilityType.AVAILABLE));
+        availability.addAvailability(new AvailabilityBlock(LocalDateTime.of(2026, 12, 26, 9, 0),
+                LocalDateTime.of(2026, 12, 26, 21, 0), AvailabilityType.AVAILABLE));
+        var service = new ScheduleService(tasks, availability,
+                new SchedulePlanner(new com.planpilot.strategy.BalancedPriorityStrategy(clock), new ConflictDetector(), clock),
+                new UserPreferences(60, StudyPeriod.ANY, 10));
+        var completed = new StudyBlock("confirmed", exam, LocalDateTime.of(2026, 11, 25, 13, 30),
+                LocalDateTime.of(2026, 11, 25, 14, 30));
+        completed.markCompleted();
+        service.retainSessions(java.util.List.of(completed));
+
+        var deficit = assertThrows(ScheduleInfeasibleException.class,
+                () -> service.generateSchedule(LocalDate.of(2026, 11, 22), LocalDate.of(2026, 12, 26)));
+        assertEquals(50.0 / 60, deficit.getWorkloadDeficitHours(), 1e-9);
+        var planned = deficit.getPartialSchedule().getStudyBlocks().stream()
+                .filter(b -> b.getProgressStatus() == ProgressStatus.PLANNED).toList();
+        assertEquals(520.0 / 60, planned.stream().mapToDouble(StudyBlock::durationHours).sum(), 1e-9);
+        org.junit.jupiter.api.Assertions.assertTrue(planned.stream()
+                .allMatch(b -> b.getStart().toLocalDate().equals(LocalDate.of(2026, 11, 25))));
+        org.junit.jupiter.api.Assertions.assertTrue(deficit.getPartialSchedule().getStudyBlocks().contains(completed));
+
+        availability.addAvailability(new AvailabilityBlock(LocalDateTime.of(2026, 11, 26, 10, 0),
+                LocalDateTime.of(2026, 11, 26, 11, 0), AvailabilityType.AVAILABLE));
+        var feasible = service.generateSchedule(LocalDate.of(2026, 11, 22), LocalDate.of(2026, 12, 26));
+        assertEquals(ScheduleStatus.CURRENT, feasible.getStatus());
+        assertEquals(9.5, feasible.getStudyBlocks().stream().filter(b -> b.getProgressStatus() == ProgressStatus.PLANNED)
+                .mapToDouble(StudyBlock::durationHours).sum(), 1e-9);
+        assertSame(completed, feasible.getStudyBlocks().stream().filter(b -> b.getId().equals("confirmed")).findFirst().orElseThrow());
+    }
+
     private ScheduleService scheduleService;
     private LocalDate date;
 

@@ -1,0 +1,4 @@
+Create a GENERAL task titled "Organize study notes". The deadline is the day
+after tomorrow at 17:00, relative to the reference date supplied by PlanPilot.
+Estimated effort is 1 hour, difficulty is 1 out of 5, and importance is LOW.
+This is a personal task with no course, assessment weight, or academic type.

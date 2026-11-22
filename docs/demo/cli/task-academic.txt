@@ -1,0 +1,5 @@
+Create an ACADEMIC ASSIGNMENT task titled "EECS3311 design report" linked to
+my existing course EECS3311. The deadline is the day after tomorrow at 17:00,
+relative to the reference date supplied by PlanPilot. Estimated effort is
+2 hours, difficulty is 3 out of 5, importance is MEDIUM, and assessment weight
+is 20 percent. Use the existing course; do not create a course.

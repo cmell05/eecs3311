@@ -47,6 +47,17 @@ public final class GeminiLLMClient implements LLMClient {
 
     @Override
     public String generateText(String systemInstruction, String userPrompt) {
+        return generate(systemInstruction, userPrompt, null);
+    }
+
+    @Override
+    public String generateJson(String systemInstruction, String userPrompt,
+                               java.util.Map<String, Object> schema) {
+        return generate(systemInstruction, userPrompt, Objects.requireNonNull(schema, "Response schema cannot be null."));
+    }
+
+    private String generate(String systemInstruction, String userPrompt,
+                            java.util.Map<String, Object> schema) {
         requireText(systemInstruction, "System instruction");
         requireText(userPrompt, "User prompt");
         HttpRequest request = HttpRequest.newBuilder(ENDPOINT)
@@ -54,7 +65,7 @@ public final class GeminiLLMClient implements LLMClient {
                 .header("Content-Type", "application/json")
                 .header("x-goog-api-key", apiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(
-                        createRequestBody(systemInstruction, userPrompt)))
+                        createRequestBody(systemInstruction, userPrompt, schema)))
                 .build();
 
         try {
@@ -84,6 +95,11 @@ public final class GeminiLLMClient implements LLMClient {
 
     String createRequestBody(
             String systemInstruction, String userPrompt) {
+        return createRequestBody(systemInstruction, userPrompt, null);
+    }
+
+    private String createRequestBody(String systemInstruction, String userPrompt,
+                                     java.util.Map<String, Object> schema) {
         ObjectNode root = objectMapper.createObjectNode();
         root.putObject("system_instruction")
                 .putArray("parts")
@@ -98,6 +114,10 @@ public final class GeminiLLMClient implements LLMClient {
         ObjectNode generationConfig = root.putObject("generationConfig");
         generationConfig.put("temperature", 0.2);
         generationConfig.put("maxOutputTokens", 2048);
+        if (schema != null) {
+            generationConfig.put("responseMimeType", "application/json");
+            generationConfig.set("responseJsonSchema", objectMapper.valueToTree(schema));
+        }
         try {
             return objectMapper.writeValueAsString(root);
         } catch (JsonProcessingException exception) {

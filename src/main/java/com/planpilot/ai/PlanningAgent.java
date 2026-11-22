@@ -192,12 +192,32 @@ public final class PlanningAgent {
         requireNonNullElements(openTasks, "Open tasks");
         requireNonNullElements(availability, "Availability");
 
-        String response = llmClient.generateText(
-                recoverySystemInstruction(),
-                createRecoveryPrompt(
-                        workloadDeficitHours, partialSchedule,
-                        openTasks, availability, progress));
-        return parseRecoveryPlan(response);
+        String prompt = createRecoveryPrompt(workloadDeficitHours, partialSchedule, openTasks, availability, progress);
+        String instruction = recoverySystemInstruction();
+        String response = llmClient.generateJson(instruction, prompt, recoveryResponseSchema());
+        try {
+            return parseRecoveryPlan(response);
+        } catch (LLMClientException invalidResponse) {
+            response = llmClient.generateJson(instruction
+                    + " Your previous reply did not satisfy the response contract. Return only the JSON object: "
+                    + "a nonblank summary and 1 to 4 suggestions with distinct allowed actions and nonblank explanations. "
+                    + "No Markdown or commentary. Do not change the supplied facts.", prompt, recoveryResponseSchema());
+            return parseRecoveryPlan(response);
+        }
+    }
+
+    private java.util.Map<String, Object> recoveryResponseSchema() {
+        var suggestion = java.util.Map.of("type", "object", "additionalProperties", false,
+                "properties", java.util.Map.of(
+                        "action", java.util.Map.of("type", "string", "enum",
+                                java.util.Arrays.stream(RecoveryAction.values()).map(Enum::name).toList()),
+                        "explanation", java.util.Map.of("type", "string")),
+                "required", List.of("action", "explanation"));
+        return java.util.Map.of("type", "object", "additionalProperties", false,
+                "properties", java.util.Map.of("summary", java.util.Map.of("type", "string"),
+                        "suggestions", java.util.Map.of("type", "array", "minItems", 1, "maxItems", 4,
+                                "items", suggestion)),
+                "required", List.of("summary", "suggestions"));
     }
 
     public ReplanRecommendation suggestReplanningOption(
@@ -230,11 +250,29 @@ public final class PlanningAgent {
         Objects.requireNonNull(preferences,
                 "User preferences cannot be null.");
 
-        String response = llmClient.generateText(
-                replanningSystemInstruction(),
-                createReplanningPrompt(
-                        schedule, openTasks, availability, preferences, progress));
-        return parseReplanRecommendation(response);
+        String prompt = createReplanningPrompt(schedule, openTasks, availability, preferences, progress);
+        String instruction = replanningSystemInstruction();
+        String response = llmClient.generateJson(instruction, prompt, replanningResponseSchema());
+        try {
+            return parseReplanRecommendation(response);
+        } catch (LLMClientException invalidResponse) {
+            // One fresh, schema-constrained attempt using the same facts. Never invent a fallback option.
+            response = llmClient.generateJson(instruction
+                    + " Your previous reply did not satisfy the response contract. Return only the JSON object, "
+                    + "with all three nonblank string fields and exactly one allowed option. No Markdown or commentary.",
+                    prompt, replanningResponseSchema());
+            return parseReplanRecommendation(response);
+        }
+    }
+
+    private java.util.Map<String, Object> replanningResponseSchema() {
+        return java.util.Map.of("type", "object", "additionalProperties", false,
+                "properties", java.util.Map.of(
+                        "impactSummary", java.util.Map.of("type", "string"),
+                        "recommendedOption", java.util.Map.of("type", "string", "enum",
+                                java.util.Arrays.stream(ReplanOption.values()).map(Enum::name).toList()),
+                        "rationale", java.util.Map.of("type", "string")),
+                "required", List.of("impactSummary", "recommendedOption", "rationale"));
     }
 
     private String taskParsingSystemInstruction() {
@@ -275,7 +313,7 @@ public final class PlanningAgent {
     private String recoverySystemInstruction() {
         return "Explain an infeasible study workload using only the supplied "
                 + "JSON facts and recommend 1 to 4 distinct recovery actions. Deferred tasks stay unfinished with unchanged deadlines; explicit user approval is required to defer them. "
-                + "Return exactly one JSON object with a nonblank summary and "
+                + "Return exactly one JSON object without Markdown or commentary, with a nonblank summary and "
                 + "a suggestions array. Each suggestion must contain action "
                 + "and explanation. Allowed actions are "
                 + "EXTEND_PLANNING_WINDOW, ADD_AVAILABILITY, "
@@ -288,7 +326,7 @@ public final class PlanningAgent {
         return "Summarize the impact of the supplied planning state and "
                 + "recommend exactly one existing replanning option. Return "
                 + "one JSON object with impactSummary, recommendedOption, and "
-                + "rationale. recommendedOption must be one of "
+                + "rationale, all nonblank strings. Do not include Markdown fences or commentary. recommendedOption must be one of "
                 + "REPLAN_ENTIRE_WINDOW, RESCHEDULE_INCOMPLETE_WORK, "
                 + "EXTEND_PLANNING_WINDOW, or KEEP_CURRENT_SCHEDULE. Use only "
                 + "the supplied facts. Do not claim to apply the option, alter "
@@ -326,12 +364,11 @@ public final class PlanningAgent {
     }
 
     private ReplanRecommendation parseReplanRecommendation(String response) {
-        Objects.requireNonNull(response, "LLM response cannot be null.");
-        if (response.isBlank()) {
+        if (response == null || response.isBlank()) {
             throw invalidReplanningResponse(null);
         }
         try {
-            JsonNode root = objectMapper.readTree(response.trim());
+            JsonNode root = readStructuredReply(response);
             if (root == null
                     || !root.isObject()
                     || !root.path("impactSummary").isTextual()
@@ -342,7 +379,7 @@ public final class PlanningAgent {
             return new ReplanRecommendation(
                     root.path("impactSummary").asText(),
                     ReplanOption.valueOf(
-                            root.path("recommendedOption").asText()),
+                            root.path("recommendedOption").asText().trim().toUpperCase(Locale.ROOT)),
                     root.path("rationale").asText());
         } catch (JsonProcessingException | IllegalArgumentException exception) {
             throw invalidReplanningResponse(exception);
@@ -350,7 +387,8 @@ public final class PlanningAgent {
     }
 
     private LLMClientException invalidReplanningResponse(Throwable cause) {
-        String message = "The LLM returned an invalid replanning recommendation.";
+        String message = "Gemini could not produce a usable replan recommendation. "
+                + "Your schedule was not changed. Try again or use manual replanning.";
         return cause == null
                 ? new LLMClientException(message)
                 : new LLMClientException(message, cause);
@@ -375,12 +413,11 @@ public final class PlanningAgent {
     }
 
     private RecoveryPlan parseRecoveryPlan(String response) {
-        Objects.requireNonNull(response, "LLM response cannot be null.");
-        if (response.isBlank()) {
+        if (response == null || response.isBlank()) {
             throw invalidRecoveryResponse(null);
         }
         try {
-            JsonNode root = objectMapper.readTree(response.trim());
+            JsonNode root = readStructuredReply(response);
             if (root == null || !root.isObject()) {
                 throw invalidRecoveryResponse(null);
             }
@@ -399,7 +436,7 @@ public final class PlanningAgent {
                     throw invalidRecoveryResponse(null);
                 }
                 RecoveryAction action = RecoveryAction.valueOf(
-                        suggestionNode.path("action").asText());
+                        suggestionNode.path("action").asText().trim().toUpperCase(Locale.ROOT));
                 suggestions.add(new RecoverySuggestion(
                         action,
                         suggestionNode.path("explanation").asText()));
@@ -411,10 +448,27 @@ public final class PlanningAgent {
     }
 
     private LLMClientException invalidRecoveryResponse(Throwable cause) {
-        String message = "The LLM returned invalid recovery suggestions.";
+        String message = "Gemini could not produce usable recovery advice. No recovery changes were applied. "
+                + "Choose a manual recovery action or try again.";
         return cause == null
                 ? new LLMClientException(message)
                 : new LLMClientException(message, cause);
+    }
+
+    private JsonNode readStructuredReply(String response) throws JsonProcessingException {
+        String json = response.strip();
+        // Accept an otherwise exact JSON reply wrapped in a single Markdown code fence.
+        if (json.startsWith("```") && json.endsWith("```")) {
+            int newline = json.indexOf('\n');
+            if (newline >= 3) {
+                String language = json.substring(3, newline).strip();
+                if (language.isEmpty() || language.equalsIgnoreCase("json"))
+                    json = json.substring(newline + 1, json.length() - 3).strip();
+            }
+        }
+        return objectMapper.reader()
+                .with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                .readTree(json);
     }
 
     private String createScheduleExplanationPrompt(

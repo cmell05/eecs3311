@@ -1,4 +1,4 @@
-# PlanPilot — Adaptive Academic Scheduler
+# PlanPilot – Adaptive Academic Scheduling Agent
 
 PlanPilot is a Java 17 Maven project for the EECS3311 course project. It provides
 course and task management, deterministic schedule planning, progress tracking,
@@ -7,7 +7,8 @@ CLI and JavaFX interfaces, and an extensible LLM integration layer.
 ## Requirements and first run
 
 - **JDK 17** (including `javac`), with `JAVA_HOME` and `PATH` pointing to it.
-- **Apache Maven 3.9 or later**, available as `mvn` on your terminal's `PATH`.
+- **Apache Maven 3.9 or later** to build or launch through Maven, available as
+  `mvn` on your terminal's `PATH`. The built standalone CLI does not need Maven.
 - A graphical desktop for the JavaFX GUI. The CLI can run without a desktop.
 - Internet access for Maven's first dependency download. AI actions additionally
   need internet access and a local Gemini API key; deterministic features work
@@ -27,7 +28,7 @@ Clone the repository and run commands from its root (the folder containing
 ```sh
 git clone https://github.com/cmell05/eecs3311.git planpilot
 cd planpilot
-mvn clean test
+mvn clean package
 ```
 
 Maven downloads JavaFX, Jackson, dotenv-java, JUnit, and build plugins using the
@@ -41,7 +42,7 @@ Launch either interface:
 mvn javafx:run
 
 # Command-line interface
-mvn -q compile exec:java -Dexec.mainClass=com.planpilot.cli.PlanPilotCLI
+java -jar target/PlanPilot.jar
 ```
 
 A first launch starts with an empty workspace. Configure Gemini below to enable
@@ -151,8 +152,171 @@ user must choose and apply any change explicitly.
 For an existing plan, `requestReplanRecommendation()` summarizes the changed
 workload and recommends one validated `ReplanOption`. The recommendation is
 advisory; only a separate user-approved `requestReplan(...)` changes the schedule.
+Replan recommendations request schema-constrained JSON from Gemini and are
+validated against the supported options. An invalid reply gets one bounded
+retry using the same planning facts. If validation still fails, the schedule
+stays unchanged and explicit manual replanning remains available (CLI option 16).
 
 ## Run the CLI
+
+### Standalone executable JAR (Java 17)
+
+Build the application and its runtime dependencies into one executable JAR:
+
+```sh
+mvn clean package
+```
+
+The output is `target/PlanPilot.jar`. Maven and a JDK are needed to build;
+running the built CLI only needs Java 17, a terminal, and that JAR. No IDE,
+JavaFX desktop session, or separately installed dependency is required for the CLI.
+The existing JavaFX launch command remains `mvn javafx:run`.
+
+```sh
+# Existing interactive menu, including all deterministic and AI workflows
+java -jar target/PlanPilot.jar
+
+# Usage and supported flags (no workspace or Gemini access)
+java -jar target/PlanPilot.jar --help
+
+# Read a UTF-8 natural-language task description, review it, then exit
+java -jar target/PlanPilot.jar -LLMAPI -input task.txt
+# -input implies AI processing; this is equivalent
+java -jar target/PlanPilot.jar -input task.txt
+```
+
+To use the professor's exact filename example, copy the built JAR beside
+`task.txt`, then run it there:
+
+```sh
+cp target/PlanPilot.jar PlanPilot.jar
+java -jar PlanPilot.jar -LLMAPI -input task.txt
+```
+
+`target/` and `*.jar` are ignored by Git. Distribute the generated JAR separately
+when needed; do not commit it or your local `.env` file.
+
+| Flag | Behavior |
+|---|---|
+| No flags | Start the existing interactive menu. |
+| `-input <file>` | Parse one UTF-8 task description through F03, show the proposal, and prompt for `accept`, `edit`, or `cancel`. Exit after review; no task is saved without acceptance. Quote paths containing spaces. |
+| `-LLMAPI` | Optional explicit AI flag; requires `-input`. It does not select a different provider or bypass review. |
+| `--help` | Show usage; use this flag alone. |
+
+Flags are case-sensitive. Standard input is supported by the interactive menu;
+for example, `printf '1\n0\n' | java -jar target/PlanPilot.jar` lists courses and
+exits. Menu option **10** accepts a single-line natural-language description.
+`-input` reads an entire UTF-8 plain-text file, including multiple lines, as
+**one proposed task**. It is not a batch command script or a direct JSON import;
+file input still reads the user's review/confirmation from standard input.
+
+### Input format and validation
+
+Describe the task's **title**, **deadline**, and **estimated effort in hours**.
+F03 validates that the interpreted title is nonblank, the deadline is a valid
+local date/time, and estimated hours are finite, greater than zero, and at most
+1,000. Relative dates use the local reference date/time supplied by PlanPilot;
+review the interpreted deadline before accepting. In menu forms, dates use
+`YYYY-MM-DD` and date/times use `YYYY-MM-DDTHH:MM` (24-hour time).
+
+Specify `GENERAL` or `ACADEMIC`, difficulty **1–5**, and importance
+**LOW/MEDIUM/HIGH** when relevant. The parser defaults omitted task kind to
+GENERAL, difficulty to 3, and importance to MEDIUM. For an Academic task, provide
+the existing course code, assessment weight **0–100 percent**, and type
+**ASSIGNMENT/EXAM/QUIZ/PROJECT/READING/STUDY**. A General task has no academic
+fields. The application validates the proposal before saving it.
+
+Academic proposals use existing course records; if a course cannot be matched,
+the CLI asks you to select an existing course and never invents one. Add a
+course interactively first if the workspace has none. You can edit or cancel
+the proposal. Missing academic fields are requested before saving.
+
+### Complete file-input example
+
+The repository's [task.txt](task.txt) contains:
+
+```text
+Create an academic assignment task titled "Finish EECS3311 design review" for
+my existing EECS3311 course. It is due seven days from today at 17:00 local time,
+relative to the reference date supplied by PlanPilot.
+Estimate 3 hours of work, difficulty 3 out of 5, HIGH importance, and an
+assessment weight of 20 percent. Do not create a new course.
+```
+
+Configure Gemini as described below. For an example independent of personal
+data, use `.planpilot/readme-example.json` as the workspace. Start the menu:
+
+```sh
+java -Dplanpilot.progress.file=.planpilot/readme-example.json \
+  -jar target/PlanPilot.jar
+```
+
+Choose **2**, enter course code `EECS3311` and name `Software Design`, then choose
+**1** to verify the course and **0** to exit. If that course already exists in
+this example workspace, use it rather than adding a duplicate. Import the file
+using the **same workspace setting**:
+
+```sh
+java -Dplanpilot.progress.file=.planpilot/readme-example.json \
+  -jar target/PlanPilot.jar -LLMAPI -input task.txt
+```
+
+Expect `AI task proposal (not yet saved)`, the interpreted task details, and
+`Proposal action (accept/edit/cancel):`. Verify the title, deadline seven days
+ahead at 17:00, 3 hours, difficulty 3, HIGH importance, EECS3311, 20% weight, and
+ASSIGNMENT type. Exact wording depends on Gemini. Enter `edit` to correct fields,
+`cancel` to save nothing, or `accept` to save the validated task. Success prints
+`Proposed task confirmed and added.` and exits. Restart the menu with the same
+workspace command and choose **3** to verify persistence. This imports a task;
+choose **5** and **6** separately to add availability and generate a schedule.
+
+File input requires the existing Gemini configuration: copy `.env.example` to
+`.env`, set `GEMINI_API_KEY` locally, and run from that directory, or provide the
+environment variable. The JAR explicitly loads `.env` using dotenv-java;
+environment values take precedence. File contents are sent to Gemini, so use
+task descriptions rather than credentials or sensitive documents. No real key
+belongs in the example file or repository.
+
+Both launch modes use `PlanPilotApplicationFactory` and `PlanPilotController`,
+with the same `.planpilot/progress.json` workspace as the GUI **relative to the
+working directory**, not the JAR's directory. Run from the same directory to
+share data, or explicitly select the GUI's workspace:
+
+```sh
+java -Dplanpilot.progress.file=/absolute/path/to/workspace.json \
+  -jar target/PlanPilot.jar -input task.txt
+```
+
+Close the GUI before opening the CLI against the same file. The CLI does not
+automatically generate or replan a schedule when importing a task. An existing
+schedule can become outdated through the usual task-change notifications.
+
+Exit codes are **0** for success or explicit cancellation, **1** for
+configuration/AI/workspace/save failures or input ending before confirmation,
+and **2** for invalid arguments or unreadable, missing, empty, or invalid UTF-8
+files. Invalid flags print usage. AI failures never save an unconfirmed proposal.
+Live Gemini availability can vary; automated tests use fake LLM clients.
+
+For example, `java -jar target/PlanPilot.jar -input missing.txt` reports an
+unreadable-file error and exits with **2**; use `echo $?` immediately afterward
+on macOS/Linux to inspect the status. Unknown/duplicate flags or a missing flag
+value print usage. A malformed AI proposal or unavailable Gemini produces an
+error and no unconfirmed task is saved. Missing courses must be added in the
+same workspace before retrying.
+
+### Which operations need Gemini?
+
+Course/task/availability CRUD, priority calculation, schedule generation,
+progress/history, preferences, manual recovery, and explicit manual replanning
+work without a key. Menu **10** (natural-language entry), **11** (effort
+suggestion), **12** (schedule explanation), **13** (replan recommendation),
+recovery submenu **4** (AI advice), and every `-input` request need Gemini.
+`-LLMAPI` does not supply a key; it only explicitly selects the AI file workflow.
+Accepting a parsed proposal creates a task, entering a new estimate applies an
+effort change, and applying recovery/replanning requires a separate explicit
+user action. Advice alone never silently changes planning state.
+
+### Launch through Maven during development
 
 Launch the menu-driven CLI with:
 
@@ -277,8 +441,10 @@ mvn clean test
 ```
 
 This compiles the Java sources, copies resources into `target/`, and runs JUnit.
-The Maven GUI/CLI launch commands use the compiled classes and resolved
-dependencies. No prebuilt JAR is required to run the source submission.
+`mvn clean package` also runs the tests and creates the dependency-inclusive
+`target/PlanPilot.jar`, whose main entry point is
+`com.planpilot.cli.PlanPilotCLI`. Run that JAR directly with Java 17 for the
+standalone CLI; Maven remains available for development and JavaFX launch.
 
 ## Progress tracking and local history
 
@@ -358,6 +524,12 @@ advice and opens the dialog after a usable response. Advice alone never applies
 a change. If an accepted change still cannot fit all work,
 the revised partial plan and remaining deficit are shown. Changed planning data
 requires a fresh generation/replan before an older recovery choice can be applied.
+Availability after a task's deadline cannot cover its remaining work, even when
+that availability is inside the selected planning window. Preserved reported
+sessions and session breaks also consume time within otherwise available intervals.
+AI recovery advice requests schema-constrained JSON, validates the supported
+actions, and retries one invalid reply. If advice still fails, manual recovery
+remains available and no recovery action is applied automatically.
 Select a deferred task and use **Include deferred task again** to resume it, then
 replan explicitly. Deferral never changes a deadline; the task can become overdue.
 
@@ -449,3 +621,27 @@ The Stage 2 report maps features to their implementation and includes a
 demonstration index with links to all eleven feature videos and a separate CLI
 recording. Reviewers can run the application and create the example data above
 without access to the author's personal workspace or credentials.
+
+## Stage 2 Demonstrations
+
+The [comprehensive CLI demonstration](https://www.youtube.com/watch?v=0C2LPgC6j44)
+covers F01–F11. Each CLI link below opens the corresponding feature segment;
+the GUI links open the individual feature demonstrations. These recordings
+accompany the [Stage 2 implementation report](docs/stage2/stage2-report.pdf)
+for the November 24 submission update, which also requires feature screenshots,
+original requirements, implementation descriptions, and explanations of changes
+in the report.
+
+| Feature | GUI video | Timestamped CLI video |
+|---|---|---|
+| F01 – Course Management | [Watch](https://youtu.be/jssAO9gPK7A) | [00:00](https://www.youtube.com/watch?v=0C2LPgC6j44&t=0s) |
+| F02 – Task Management | [Watch](https://youtu.be/C_jMAy0V6tg) | [00:32](https://www.youtube.com/watch?v=0C2LPgC6j44&t=32s) |
+| F03 – Natural-Language Task Entry | [Watch](https://youtu.be/NFJIo7skSKY) | [01:41](https://www.youtube.com/watch?v=0C2LPgC6j44&t=101s) |
+| F04 – Availability Management | [Watch](https://youtu.be/TjN4LXFN8jw) | [02:32](https://www.youtube.com/watch?v=0C2LPgC6j44&t=152s) |
+| F05 – Task Prioritization | [Watch](https://youtu.be/mc1_EMCXaBg) | [03:28](https://www.youtube.com/watch?v=0C2LPgC6j44&t=208s) |
+| F06 – Study Schedule Generation | [Watch](https://youtu.be/EfaGdMDhVTI) | [04:34](https://www.youtube.com/watch?v=0C2LPgC6j44&t=274s) |
+| F07 – Conflict & Workload Recovery | [Watch](https://youtu.be/F9MEcAeznek) | [04:59](https://www.youtube.com/watch?v=0C2LPgC6j44&t=299s) |
+| F08 – Progress Tracking | [Watch](https://youtu.be/xYJjJAr2yK0) | [06:15](https://www.youtube.com/watch?v=0C2LPgC6j44&t=375s) |
+| F09 – Dynamic Replanning | [Watch](https://youtu.be/huAK5cdWDDM) | [06:59](https://www.youtube.com/watch?v=0C2LPgC6j44&t=419s) |
+| F10 – Adaptive Effort Estimation | [Watch](https://youtu.be/D1yfUTm5tgk) | [07:27](https://www.youtube.com/watch?v=0C2LPgC6j44&t=447s) |
+| F11 – Schedule Decision Explanation | [Watch](https://youtu.be/O5jMsr6YMPo) | [08:13](https://www.youtube.com/watch?v=0C2LPgC6j44&t=493s) |
