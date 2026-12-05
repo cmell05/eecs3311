@@ -12,6 +12,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 
 class PlanPilotApplicationFactoryTest {
+    @org.junit.jupiter.api.Test
+    void injectedModelAndClockAreUsedByExistingControllerAndPlanningAgent() {
+        var clock = java.time.Clock.fixed(java.time.Instant.parse("2026-12-03T14:00:00Z"), java.time.ZoneOffset.UTC);
+        var seen = new java.util.concurrent.atomic.AtomicReference<String>();
+        var context = PlanPilotApplicationFactory.create(directory.resolve("injected.json"), clock, (system, prompt) -> {
+            seen.set(prompt);
+            return "{\"title\":\"Read notes\",\"deadline\":\"2026-12-05T17:00\",\"estimatedHours\":2}";
+        });
+        org.junit.jupiter.api.Assertions.assertEquals("Read notes", context.controller().parseNaturalLanguageTask("Read notes tomorrow").title());
+        org.junit.jupiter.api.Assertions.assertTrue(seen.get().contains("2026-12-03T14:00"));
+        org.junit.jupiter.api.Assertions.assertTrue(context.controller().getTasks().isEmpty());
+    }
     @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory;
     private PlanPilotApplicationContext freshContext() {
         return PlanPilotApplicationFactory.create(directory.resolve(java.util.UUID.randomUUID() + ".json"), java.time.Clock.systemDefaultZone());

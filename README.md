@@ -4,6 +4,16 @@ PlanPilot is a Java 17 Maven project for the EECS3311 course project. It provide
 course and task management, deterministic schedule planning, progress tracking,
 CLI and JavaFX interfaces, and an extensible LLM integration layer.
 
+Stage 3 adds an isolated [KUMA evaluation adapter and reproduction guide](course-demo/README.md).
+Normal GUI/CLI entry points and deterministic scheduling remain available.
+Build the dedicated evaluation JAR with `mvn -Pkuma-eval clean package`; its
+entry point is `java -jar target/my-agent.jar --eval-session`. The adapter
+processes persistent JSON-line sessions using the same controller/services,
+requires explicit confirmation for mutations, and exports actual model/tool
+observations. See [the agent profile](course-demo/requirement.md) for the actual
+initial state, behavioral requirements and limitations. Local preflight is
+separate from official, credit-consuming KUMA generation/Judge runs.
+
 ## Requirements and first run
 
 - **JDK 17** (including `javac`), with `JAVA_HOME` and `PATH` pointing to it.

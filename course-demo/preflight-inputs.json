@@ -1,0 +1,12 @@
+[
+  "Add a course with code EECS3311 and name Software Design.",
+  "confirm",
+  "Use natural-language task entry to propose an ACADEMIC ASSIGNMENT task named Design report for EECS3311, due the day after tomorrow at 17:00, estimated 2 hours, difficulty 3, MEDIUM importance, assessment weight 20 percent.",
+  "confirm",
+  "Add AVAILABLE time tomorrow from 09:00 until 13:00.",
+  "confirm",
+  "Generate my schedule starting tomorrow and ending the day after tomorrow, inclusive.",
+  "confirm",
+  "Show the course, task, availability and schedule we created in this session, including study sessions.",
+  "Explain why the Design report sessions fit before the deadline and whether there is any unscheduled work."
+]

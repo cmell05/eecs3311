@@ -39,7 +39,7 @@ public final class PlanningAgent {
         this(llmClient, objectMapper, Clock.systemDefaultZone());
     }
 
-    PlanningAgent(
+    public PlanningAgent(
             LLMClient llmClient, ObjectMapper objectMapper, Clock clock) {
         this.llmClient = Objects.requireNonNull(
                 llmClient, "LLM client cannot be null.");

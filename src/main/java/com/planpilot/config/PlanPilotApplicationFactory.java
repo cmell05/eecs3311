@@ -29,6 +29,19 @@ public final class PlanPilotApplicationFactory {
     }
 
     public static PlanPilotApplicationContext create(java.nio.file.Path journal, java.time.Clock clock) {
+        return create(journal, clock, createAiComponents());
+    }
+
+    /** Reuse the same services and persistence with an externally configured model client. */
+    public static PlanPilotApplicationContext create(java.nio.file.Path journal, java.time.Clock clock,
+                                                    com.planpilot.ai.LLMClient client) {
+        var agent = new PlanningAgent(java.util.Objects.requireNonNull(client),
+                new com.fasterxml.jackson.databind.ObjectMapper(), clock);
+        return create(journal, clock, new AiComponents(agent, new EffortEstimator(agent)));
+    }
+
+    private static PlanPilotApplicationContext create(java.nio.file.Path journal, java.time.Clock clock,
+                                                      AiComponents aiComponents) {
         java.util.Objects.requireNonNull(journal, "Workspace file cannot be null.");
         java.util.Objects.requireNonNull(clock, "Clock cannot be null.");
         PlanningEventPublisher publisher = new PlanningEventPublisher();
@@ -61,7 +74,6 @@ public final class PlanPilotApplicationFactory {
                 publisher);
         workspace.ifPresent(scheduleService::restoreWorkspace);
         progressService.setWorkspaceSnapshotSupplier(() -> scheduleService.snapshot(courseService.getCourses()));
-        AiComponents aiComponents = createAiComponents();
         PlanPilotController controller = new PlanPilotController(
                 courseService, taskService, availabilityService,
                 scheduleService, progressService,

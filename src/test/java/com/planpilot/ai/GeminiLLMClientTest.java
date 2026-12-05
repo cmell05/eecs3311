@@ -13,6 +13,30 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GeminiLLMClientTest {
+    @org.junit.jupiter.api.Test void evaluationPolicyUsesConfiguredModelTimeoutAndOneActualHttpAttempt() throws Exception {
+        var method = com.planpilot.config.GeminiConfiguration.class.getDeclaredMethod("fromValues", String.class, String.class, String.class);
+        method.setAccessible(true);
+        var config = (com.planpilot.config.GeminiConfiguration) method.invoke(null, "test-key", null, "gemini-test");
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var client = new GeminiLLMClient(config, java.time.Duration.ofSeconds(15), 1, request -> {
+            calls.incrementAndGet();
+            assertTrue(request.uri().getPath().endsWith("gemini-test:generateContent"));
+            assertEquals(java.time.Duration.ofSeconds(15), request.timeout().orElseThrow());
+            return new GeminiLLMClient.TransportResponse(503, "{}");
+        }, new ObjectMapper());
+        assertThrows(LLMClientException.class, () -> client.generateText("system", "prompt"));
+        assertEquals(1, calls.get());
+    }
+    @org.junit.jupiter.api.Test void rejectsInvalidEvaluationRequestPoliciesWithoutCallingProvider() throws Exception {
+        var method = com.planpilot.config.GeminiConfiguration.class.getDeclaredMethod("fromValues", String.class, String.class);
+        method.setAccessible(true);
+        var config = (com.planpilot.config.GeminiConfiguration) method.invoke(null, "test-key", null);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new GeminiLLMClient(config, java.time.Duration.ZERO, 1));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> new GeminiLLMClient(config, java.time.Duration.ofSeconds(15), 0));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> new GeminiLLMClient(config, java.time.Duration.ofSeconds(15), 1));
+    }
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test void structuredRequestsSendJsonMimeTypeAndSchemaWhilePlainTextRemainsUnchanged() throws Exception {

@@ -26,9 +26,28 @@ public final class GeminiLLMClient implements LLMClient {
     private final Sleeper sleeper;
     private final Transport transport;
     private final ObjectMapper objectMapper;
+    private URI endpoint = ENDPOINT;
+    private Duration requestTimeout = REQUEST_TIMEOUT;
+    private int maxAttempts = 3;
 
     public GeminiLLMClient(GeminiConfiguration configuration) {
-        this(configuration.getApiKey(), defaultTransport(), new ObjectMapper());
+        this(configuration, REQUEST_TIMEOUT, 3);
+    }
+
+    /** Evaluation can bound requests without changing the normal application's retry policy. */
+    public GeminiLLMClient(GeminiConfiguration configuration, Duration timeout, int attempts) {
+        this(configuration, timeout, attempts, defaultTransport(), new ObjectMapper());
+    }
+
+    GeminiLLMClient(GeminiConfiguration configuration, Duration timeout, int attempts,
+                    Transport transport, ObjectMapper mapper) {
+        this(configuration.getApiKey(), transport, mapper);
+        if (timeout == null || timeout.isZero() || timeout.isNegative() || attempts < 1 || attempts > 3)
+            throw new IllegalArgumentException("Invalid Gemini request policy.");
+        endpoint = URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
+                + configuration.getModel() + ":generateContent");
+        requestTimeout = timeout;
+        maxAttempts = attempts;
     }
 
     GeminiLLMClient(
@@ -60,8 +79,8 @@ public final class GeminiLLMClient implements LLMClient {
                             java.util.Map<String, Object> schema) {
         requireText(systemInstruction, "System instruction");
         requireText(userPrompt, "User prompt");
-        HttpRequest request = HttpRequest.newBuilder(ENDPOINT)
-                .timeout(REQUEST_TIMEOUT)
+        HttpRequest request = HttpRequest.newBuilder(endpoint)
+                .timeout(requestTimeout)
                 .header("Content-Type", "application/json")
                 .header("x-goog-api-key", apiKey)
                 .POST(HttpRequest.BodyPublishers.ofString(
@@ -70,10 +89,10 @@ public final class GeminiLLMClient implements LLMClient {
 
         try {
             TransportResponse response = null;
-            for (int attempt = 0; attempt < 3; attempt++) {
+            for (int attempt = 0; attempt < maxAttempts; attempt++) {
                 response = transport.send(request);
                 if (!isTransient(response.statusCode())) break;
-                if (attempt == 2) {
+                if (attempt == maxAttempts - 1) {
                     throw new LLMClientException("Gemini is temporarily unavailable. Please try again shortly.");
                 }
                 sleeper.sleep(500L * (attempt + 1));

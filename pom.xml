@@ -11,9 +11,22 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <junit.version>5.11.0</junit.version>
     <javafx.version>21.0.4</javafx.version>
+    <otel.version>1.68.0</otel.version>
+    <planpilot.mainClass>com.planpilot.cli.PlanPilotCLI</planpilot.mainClass>
+    <planpilot.jarName>PlanPilot</planpilot.jarName>
   </properties>
 
   <dependencies>
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-sdk</artifactId>
+      <version>${otel.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-exporter-otlp</artifactId>
+      <version>${otel.version}</version>
+    </dependency>
     <dependency>
       <groupId>io.github.cdimascio</groupId>
       <artifactId>dotenv-java</artifactId>
@@ -38,7 +51,7 @@
   </dependencies>
 
   <build>
-    <finalName>PlanPilot</finalName>
+    <finalName>${planpilot.jarName}</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -70,7 +83,7 @@
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                  <mainClass>com.planpilot.cli.PlanPilotCLI</mainClass>
+                  <mainClass>${planpilot.mainClass}</mainClass>
                   <manifestEntries><Multi-Release>true</Multi-Release></manifestEntries>
                 </transformer>
               </transformers>
@@ -108,4 +121,13 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <profile>
+      <id>kuma-eval</id>
+      <properties>
+        <planpilot.mainClass>com.planpilot.eval.EvalMain</planpilot.mainClass>
+        <planpilot.jarName>my-agent</planpilot.jarName>
+      </properties>
+    </profile>
+  </profiles>
 </project>

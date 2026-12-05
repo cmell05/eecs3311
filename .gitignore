@@ -11,3 +11,10 @@ application-secrets.properties
 
 # Local progress history
 .planpilot/
+
+# Local KUMA runtime/evidence; publish reviewed redacted copies separately.
+course-demo/results/
+course-demo/catalog.json
+course-demo/.venv/
+course-demo/state/
+__pycache__/
