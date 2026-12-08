@@ -120,6 +120,11 @@ proposal replaces the previous pending proposal, including when the replacement
 fails validation (the older action cannot then be accidentally confirmed). Changed application state
 invalidates a pending action. Tool results are factual JSON text; no model is
 allowed to construct the actual schedule or override service validation.
+If a task references a course still awaiting confirmation, the adapter explains
+the dependency and preserves only the course proposal. Confirming saves only
+that course; the task must then be requested and confirmed separately. Date-only
+task deadlines prompt for the missing time rather than assuming one. Invalid
+date/time fields receive readable guidance without exposing parser exceptions.
 Like the interactive CLI, each Input first calls the existing refreshProgress.
 Past unreported sessions may receive tentative inferred progress and mark the
 schedule outdated automatically. This inference is deterministic and correctable;

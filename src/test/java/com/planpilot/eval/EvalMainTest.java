@@ -78,6 +78,40 @@ class EvalMainTest {
         assertEquals(0, run("", out, errors, this::context)); assertEquals(0, out.size());
     }
 
+    @Test void modelFailureReportsSafeHttpStatusAndInputNumberWithoutRawContents() {
+        for (int status : List.of(400, 401, 403, 429, 500, 502, 503, 504)) {
+            var out = new ByteArrayOutputStream(); var errors = new ByteArrayOutputStream();
+            assertEquals(1, run("{\"id\":\"secret-input-id\",\"input\":\"private-prompt\",\"otlp\":{}}\n", out, errors,
+                    () -> new EvalMain.Context(session(directory, (s, p) -> {
+                        throw new com.planpilot.ai.LLMClientException("private-key private-response", status);
+                    }), settings -> new EvalTrace(new Exporter(), List.of()))));
+            String diagnostic = errors.toString(StandardCharsets.UTF_8);
+            assertTrue(diagnostic.contains("input=1; category=gemini_http_" + status));
+            assertFalse(diagnostic.contains("private-"));
+            assertFalse(diagnostic.contains("secret-input-id"));
+            assertEquals(0, out.size());
+        }
+    }
+
+    @Test void modelFailureCategoriesAreClosedAndNeverEchoNestedExceptionMessages() {
+        var cases = java.util.Map.of(
+                "Gemini took too long to respond. Please try again shortly.", "gemini_timeout",
+                "Unable to communicate with the Gemini API.", "gemini_network_error",
+                "Gemini returned invalid JSON.", "gemini_invalid_json",
+                "Gemini returned an unsupported evaluation operation.", "gemini_invalid_operation",
+                "Gemini returned no text response. Block reason: private-secret", "gemini_empty_response",
+                "private-secret", "model_error_unspecified");
+        for (var entry : cases.entrySet()) {
+            var out = new ByteArrayOutputStream(); var errors = new ByteArrayOutputStream();
+            assertEquals(1, run("{\"id\":\"1\",\"input\":\"Question\",\"otlp\":{}}\n", out, errors,
+                    () -> new EvalMain.Context(session(directory, (s, p) -> {
+                        throw new com.planpilot.ai.LLMClientException(entry.getKey(), new IOException("private-nested-secret"));
+                    }), settings -> new EvalTrace(new Exporter(), List.of()))));
+            assertTrue(errors.toString().contains("category=" + entry.getValue()));
+            assertFalse(errors.toString().contains("private-"));
+        }
+    }
+
     @Test void transportCredentialsAreNeverIncludedInModelPrompts() {
         var prompt = new java.util.concurrent.atomic.AtomicReference<String>();
         var out = new ByteArrayOutputStream(); var errors = new ByteArrayOutputStream();

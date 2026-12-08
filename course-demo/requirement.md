@@ -47,6 +47,10 @@ records, not invent IDs. Session and availability IDs are selected from state.
   Never create a missing course implicitly. Prevent deletion of a referenced course.
 - BR-03 (F03): Use the existing Gemini task parser to propose natural-language
   tasks. Ask for missing information; save only after a later user confirmation.
+  Ask for a deadline time when only a date is supplied; do not assume a time.
+  A task referencing an unconfirmed course must wait for that course's explicit
+  confirmation, then be requested and confirmed separately. Never implicitly
+  save the course or queue the dependent task for automatic creation.
 - BR-04 (F04): Reject invalid intervals and contradictory available/fixed time.
   AVAILABLE means usable time; CLASS/WORK/APPOINTMENT/INTERVIEW/UNAVAILABLE are commitments.
 - BR-05 (F05/F06): Use deterministic priorities and scheduling, not model-created

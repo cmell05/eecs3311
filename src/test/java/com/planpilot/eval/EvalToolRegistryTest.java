@@ -43,6 +43,25 @@ class EvalToolRegistryTest {
         assertTrue(tools.state().path("tasks").isEmpty());
     }
 
+    @Test void missingTimesAndMalformedDatesGiveGuidanceWithoutChangingSavedRecords() {
+        var tools = registry(directory);
+        var missing = assertThrows(IllegalArgumentException.class,
+                () -> tools.prepare("add_task", node(TASK.replace("2026-12-05T17:00", "2026-12-05"))));
+        assertTrue(missing.getMessage().contains("What time should be used for the deadline"));
+        assertTrue(tools.state().path("tasks").isEmpty());
+        apply(tools, "add_task", TASK);
+        var edit = assertThrows(IllegalArgumentException.class, () -> tools.prepare("update_task",
+                node("{\"task\":\"Read\",\"deadline\":\"2026-12-06\"}")));
+        assertTrue(edit.getMessage().contains("What time"));
+        assertEquals("2026-12-05T17:00", tools.state().path("tasks").get(0).path("deadline").asText());
+        for (String value : java.util.List.of("2026-12-04", "not-a-date", "2026-02-30T09:00")) {
+            var invalid = assertThrows(IllegalArgumentException.class, () -> tools.prepare("add_availability",
+                    node("{\"start\":\"" + value + "\",\"end\":\"2026-12-04T13:00\",\"type\":\"AVAILABLE\"}")));
+            assertTrue(invalid.getMessage().contains("start"));
+        }
+        assertTrue(tools.state().path("availability").isEmpty());
+    }
+
     @Test void availabilityAndScheduleValidationAreDelegatedWithoutChangingPlanner() {
         var tools = registry(directory); apply(tools, "add_task", TASK);
         var args = "{\"start\":\"2026-12-04T09:00\",\"end\":\"2026-12-04T13:00\",\"type\":\"AVAILABLE\"}";

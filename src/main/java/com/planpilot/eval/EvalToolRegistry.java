@@ -89,7 +89,7 @@ final class EvalToolRegistry {
                 if (a.has("kind") && !text(a, "kind").equalsIgnoreCase(t instanceof AcademicTask ? "ACADEMIC" : "GENERAL"))
                     throw new IllegalArgumentException("Changing task kind is unsupported. Create the appropriate task kind instead.");
                 String title = optionalText(a, "title", t.getTitle());
-                LocalDateTime due = LocalDateTime.parse(optionalText(a, "deadline", t.getDeadline().toString()));
+                LocalDateTime due = dateTime(optionalText(a, "deadline", t.getDeadline().toString()), "deadline");
                 double hours = optionalNumber(a, "estimatedHours", t.getEstimatedHours());
                 int difficulty = optionalInt(a, "difficulty", t.getDifficulty());
                 PriorityLevel importance = enumeration(PriorityLevel.class, optionalText(a, "importance", t.getUserImportance().name()));
@@ -130,7 +130,7 @@ final class EvalToolRegistry {
                 var failure = controller.getCurrentInfeasibility().orElseThrow(() -> new IllegalStateException("Generate an infeasible schedule first."));
                 var kind = enumeration(com.planpilot.ai.RecoveryAction.class, text(a, "action"));
                 var request = new RecoveryRequest(failure.getPartialSchedule().getId(), kind,
-                        kind == com.planpilot.ai.RecoveryAction.ADD_AVAILABILITY ? new AvailabilityBlock(LocalDateTime.parse(text(a, "start")), LocalDateTime.parse(text(a, "end")), AvailabilityType.AVAILABLE) : null,
+                        kind == com.planpilot.ai.RecoveryAction.ADD_AVAILABILITY ? new AvailabilityBlock(dateTime(text(a, "start"), "start"), dateTime(text(a, "end"), "end"), AvailabilityType.AVAILABLE) : null,
                         kind == com.planpilot.ai.RecoveryAction.EXTEND_PLANNING_WINDOW ? LocalDate.parse(text(a, "endDate")) : null,
                         kind == com.planpilot.ai.RecoveryAction.DEFER_LOWER_PRIORITY_TASK ? task(text(a, "task")).getId() : null);
                 yield () -> controller.applyRecovery(request);
@@ -152,7 +152,7 @@ final class EvalToolRegistry {
     }
 
     private Task newTask(JsonNode a) {
-        String title = text(a, "title"); LocalDateTime deadline = LocalDateTime.parse(text(a, "deadline"));
+        String title = text(a, "title"); LocalDateTime deadline = dateTime(text(a, "deadline"), "deadline");
         double hours = number(a, "estimatedHours"); int difficulty = integer(a, "difficulty");
         PriorityLevel importance = enumeration(PriorityLevel.class, text(a, "importance"));
         String kind = text(a, "kind").toUpperCase(Locale.ROOT);
@@ -164,11 +164,23 @@ final class EvalToolRegistry {
     }
 
     private AvailabilityBlock availability(JsonNode a, String id) {
-        var start = LocalDateTime.parse(text(a, "start")); var end = LocalDateTime.parse(text(a, "end"));
+        var start = dateTime(text(a, "start"), "start"); var end = dateTime(text(a, "end"), "end");
         var type = enumeration(AvailabilityType.class, text(a, "type"));
         return id == null ? new AvailabilityBlock(start, end, type) : new AvailabilityBlock(id, start, end, type);
     }
     private Course course(String ref) { return find(controller.getCourses(), ref, Course::getId, Course::getCode, Course::getName); }
+
+    private static LocalDateTime dateTime(String value, String field) {
+        try { return LocalDateTime.parse(value); }
+        catch (java.time.format.DateTimeParseException invalid) {
+            try { LocalDate.parse(value); }
+            catch (java.time.format.DateTimeParseException malformed) {
+                throw new IllegalArgumentException("Provide a valid " + field + " date and time (YYYY-MM-DDTHH:MM).");
+            }
+            throw new IllegalArgumentException("What time should be used for the " + field
+                    + " on " + value + "? Provide the date and time (YYYY-MM-DDTHH:MM); no time was assumed.");
+        }
+    }
     private Task task(String ref) { return find(controller.getTasks(), ref, Task::getId, Task::getTitle); }
     private AvailabilityBlock entry(String ref) { return find(controller.getAvailability(LocalDateTime.MIN, LocalDateTime.MAX), ref, AvailabilityBlock::getId); }
     @SafeVarargs private static <T> T find(List<T> values, String ref, Function<T, String>... names) {

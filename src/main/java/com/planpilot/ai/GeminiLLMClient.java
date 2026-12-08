@@ -93,7 +93,7 @@ public final class GeminiLLMClient implements LLMClient {
                 response = transport.send(request);
                 if (!isTransient(response.statusCode())) break;
                 if (attempt == maxAttempts - 1) {
-                    throw new LLMClientException("Gemini is temporarily unavailable. Please try again shortly.");
+                    throw new LLMClientException("Gemini is temporarily unavailable. Please try again shortly.", response.statusCode());
                 }
                 sleeper.sleep(500L * (attempt + 1));
             }
@@ -181,7 +181,7 @@ public final class GeminiLLMClient implements LLMClient {
 
     private LLMClientException apiFailure(TransportResponse response) {
         return new LLMClientException("Gemini request failed with HTTP "
-                + response.statusCode() + ". Please check your configuration or try again later.");
+                + response.statusCode() + ". Please check your configuration or try again later.", response.statusCode());
     }
 
     private static Transport defaultTransport() {

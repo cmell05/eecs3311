@@ -137,4 +137,62 @@ class EvalSessionTest {
             assertTrue(session.controller().getCourses().isEmpty());
         }
     }
+
+    @Test void dependentTaskRequestsExplainAndPreserveOnlyTheUnconfirmedCourse() {
+        String task = "{\"title\":\"Read chapter\",\"deadline\":\"2026-12-05T17:00\",\"estimatedHours\":2,"
+                + "\"difficulty\":3,\"importance\":\"MEDIUM\",\"kind\":\"ACADEMIC\",\"course\":\"MATH201\","
+                + "\"assessmentWeight\":20,\"academicType\":\"READING\"}";
+        for (String request : List.of(command("add_task", task),
+                command("parse_task", "{\"description\":\"Add an academic task for math201\"}"))) {
+            var replies = new ArrayDeque<>(List.of(command("add_course", "{\"code\":\"MATH201\",\"name\":\"Mathematics\"}"),
+                    request, command("add_task", task)));
+            try (var session = session(directory.resolve(Integer.toString(request.hashCode())), (s, p) -> replies.remove());
+                 var trace = new EvalTrace(new Exporter(), List.of())) {
+                session.answer("Create a course", trace);
+                String answer = session.answer("Add an academic task for that course", trace);
+                assertTrue(answer.contains("course is still awaiting confirmation"));
+                assertTrue(answer.contains("create only the proposed course"));
+                assertTrue(session.controller().getCourses().isEmpty());
+                assertTrue(session.controller().getTasks().isEmpty());
+                session.answer("confirm", trace);
+                assertEquals(1, session.controller().getCourses().size());
+                assertTrue(session.controller().getTasks().isEmpty());
+                assertTrue(session.answer("Now propose the academic task", trace).contains("Proposed add_task"));
+                assertTrue(session.controller().getTasks().isEmpty());
+                session.answer("confirm", trace);
+                assertEquals(1, session.controller().getTasks().size());
+                assertTrue(replies.isEmpty());
+            }
+        }
+    }
+
+    @Test void dateOnlyDeadlineRequestsTimeAndNeverCreatesAnImplicitTask() {
+        String task = "{\"title\":\"Read notes\",\"deadline\":\"2026-12-05\",\"estimatedHours\":2,"
+                + "\"difficulty\":3,\"importance\":\"MEDIUM\",\"kind\":\"GENERAL\"}";
+        var replies = new ArrayDeque<>(List.of(command("add_task", task),
+                command("add_task", task.replace("2026-12-05", "2026-12-05T18:30"))));
+        try (var session = session(directory, (s, p) -> replies.remove()); var trace = new EvalTrace(new Exporter(), List.of())) {
+            String answer = session.answer("Add a task due December 5", trace);
+            assertTrue(answer.contains("What time should be used for the deadline"));
+            assertFalse(answer.contains("could not be parsed"));
+            assertTrue(session.controller().getTasks().isEmpty());
+            assertTrue(session.answer("confirm", trace).contains("no pending action"));
+            assertTrue(session.answer("Use 18:30 on December 5", trace).contains("Proposed add_task"));
+            session.answer("confirm", trace);
+            assertEquals(java.time.LocalDateTime.of(2026, 12, 5, 18, 30), session.controller().getTasks().get(0).getDeadline());
+        }
+    }
+
+    @Test void unrelatedGeneralTaskCanReplacePendingCourseWithoutCreatingIt() {
+        var replies = new ArrayDeque<>(List.of(command("add_course", "{\"code\":\"MATH201\",\"name\":\"Mathematics\"}"),
+                command("add_task", "{\"title\":\"Laundry\",\"deadline\":\"2026-12-05T17:00\",\"estimatedHours\":1,"
+                        + "\"difficulty\":1,\"importance\":\"LOW\",\"kind\":\"GENERAL\"}")));
+        try (var session = session(directory, (s, p) -> replies.remove()); var trace = new EvalTrace(new Exporter(), List.of())) {
+            session.answer("Propose a course", trace);
+            assertTrue(session.answer("Instead add a personal task", trace).contains("Proposed add_task"));
+            session.answer("confirm", trace);
+            assertTrue(session.controller().getCourses().isEmpty());
+            assertEquals(1, session.controller().getTasks().size());
+        }
+    }
 }

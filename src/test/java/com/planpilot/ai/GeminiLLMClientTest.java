@@ -119,6 +119,7 @@ class GeminiLLMClientTest {
                 () -> client.generateText("System", "Prompt"));
 
         assertTrue(exception.getMessage().contains("temporarily unavailable"));
+        assertEquals(429, exception.getHttpStatus());
         assertFalse(exception.getMessage().contains("secret-test-key"));
     }
 
@@ -131,8 +132,10 @@ class GeminiLLMClientTest {
                 calls.incrementAndGet();
                 return new GeminiLLMClient.TransportResponse(status, "{}");
             }, objectMapper, waits::add);
-            assertTrue(assertThrows(LLMClientException.class,
-                    () -> client.generateText("system", "prompt")).getMessage().contains("temporarily unavailable"));
+            var failure = assertThrows(LLMClientException.class,
+                    () -> client.generateText("system", "prompt"));
+            assertTrue(failure.getMessage().contains("temporarily unavailable"));
+            assertEquals(status, failure.getHttpStatus());
             assertEquals(3, calls.get());
             assertEquals(java.util.List.of(500L, 1000L), waits);
         }
@@ -167,6 +170,7 @@ class GeminiLLMClientTest {
         var failure = assertThrows(LLMClientException.class,
                 () -> client.generateText("system", "sensitive request"));
         assertEquals(1, calls.get());
+        assertEquals(401, failure.getHttpStatus());
         assertFalse(failure.getMessage().contains("secret-test-key"));
         assertFalse(failure.getMessage().contains("sensitive request"));
     }

@@ -31,6 +31,7 @@ public final class EvalMain {
         }
         ObjectMapper json = new ObjectMapper();
         json.enable(com.fasterxml.jackson.core.JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
+        int inputNumber = 0;
         try {
             Context context = factory.create();
             try (var session = context.session()) {
@@ -40,6 +41,7 @@ public final class EvalMain {
                 var out = new PrintWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8), true);
                 String line;
                 while ((line = readLine(in)) != null) {
+                    inputNumber++;
                     JsonNode request = json.reader().with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(line);
                     if (request == null || !request.isObject() || !request.path("id").isTextual()
                             || request.path("id").asText().isBlank() || !request.path("input").isTextual()
@@ -62,9 +64,28 @@ public final class EvalMain {
         } catch (Exception error) {
             // Raw exceptions may contain model prompts, provider bodies or OTLP credentials.
             errors.println("Evaluation failed (" + error.getClass().getSimpleName()
-                    + "). Check agent configuration/execution; credentials and response bodies are omitted.");
+                    + "; input=" + inputNumber + "; category=" + failureCategory(error)
+                    + "). Credentials and response bodies are omitted.");
             return 1;
         }
+    }
+
+    /** Closed diagnostics: never echo arbitrary model text, exception messages or causes. */
+    private static String failureCategory(Exception error) {
+        if (error instanceof com.planpilot.ai.LLMClientException model) {
+            if (model.getHttpStatus() != null) return "gemini_http_" + model.getHttpStatus();
+            String message = model.getMessage();
+            if ("Gemini took too long to respond. Please try again shortly.".equals(message)) return "gemini_timeout";
+            if ("Unable to communicate with the Gemini API.".equals(message)) return "gemini_network_error";
+            if ("Gemini request was interrupted.".equals(message)) return "gemini_interrupted";
+            if ("Gemini returned invalid JSON.".equals(message)
+                    || "Gemini returned an invalid evaluation operation.".equals(message)) return "gemini_invalid_json";
+            if ("Gemini returned an unsupported evaluation operation.".equals(message)) return "gemini_invalid_operation";
+            if (message != null && (message.equals("Gemini returned no text response.")
+                    || message.startsWith("Gemini returned no text response. Block reason: "))) return "gemini_empty_response";
+            return "model_error_unspecified";
+        }
+        return "execution_or_protocol_error";
     }
 
     private static String readLine(Reader reader) throws IOException {

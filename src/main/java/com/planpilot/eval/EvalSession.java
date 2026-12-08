@@ -93,6 +93,11 @@ public final class EvalSession implements AutoCloseable {
             if (!arguments.isObject() || !EvalToolRegistry.TOOLS.containsKey(operation))
                 throw new com.planpilot.ai.LLMClientException("Gemini returned an unsupported evaluation operation.");
             output = validated(() -> {
+                if (awaitingCourseConfirmation(operation, arguments)) {
+                    return "The referenced course is still awaiting confirmation and has not been saved. "
+                            + "Reply exactly confirm to create only the proposed course, or cancel to discard it. "
+                            + "Then request the academic task again. No task has been saved.";
+                }
                 if (operation.equals("clarify")) {
                     pending = null;
                     return EvalToolRegistry.text(arguments, "question");
@@ -135,12 +140,35 @@ public final class EvalSession implements AutoCloseable {
 
     private static String limited(String value) { return value.length() <= 8000 ? value : value.substring(0, 8000) + " [conversation excerpt truncated]"; }
 
+    private boolean awaitingCourseConfirmation(String operation, JsonNode arguments) {
+        if (pending == null || !pending.operation().equals("add_course")) return false;
+        String code = pending.arguments().path("code").asText();
+        if (controller.getCourses().stream().anyMatch(c -> c.getCode().equalsIgnoreCase(code))) return false;
+        String name = pending.arguments().path("name").asText();
+        if (operation.equals("add_task") && arguments.path("kind").asText().equalsIgnoreCase("ACADEMIC")) {
+            String reference = arguments.path("course").asText();
+            return reference.equalsIgnoreCase(code) || reference.equalsIgnoreCase(name);
+        }
+        if (operation.equals("parse_task")) {
+            String description = arguments.path("description").asText();
+            return java.util.stream.Stream.of(code, name).filter(s -> !s.isBlank()).anyMatch(reference ->
+                    java.util.regex.Pattern.compile("(?i)(?<![\\p{L}\\p{N}])"
+                            + java.util.regex.Pattern.quote(reference) + "(?![\\p{L}\\p{N}])")
+                            .matcher(description).find());
+        }
+        return false;
+    }
+
     private static String instruction() {
         return "You are PlanPilot's evaluation text interface, using the actual application tools. "
                 + "Choose ONE operation for this user's request. Return only JSON matching the response schema. "
                 + "Arguments are typed fields, dates YYYY-MM-DD, local times YYYY-MM-DDTHH:MM; resolve relative dates from referenceDateTime. "
                 + "Use state and conversation to resolve references, never invent record IDs, courses, tasks, availability, progress or tool results. "
                 + "Use parse_task(description) for natural-language task proposals so the existing task parser is used. "
+                + "If a deadline date is given without a time, ask the user for the time; never invent one. "
+                + "A pending course proposal is not a saved course. If a task references that pending course, "
+                + "use parse_task(description) including the referenced course code; the adapter will explain that only the course "
+                + "awaits literal confirmation and that the task must be requested afterward. "
                 + "state answers list/status/progress/schedule questions with actual records. ACADEMIC requires an existing course, "
                 + "weight 0-100, academicType ASSIGNMENT/EXAM/QUIZ/PROJECT/READING/STUDY; GENERAL has no academic fields. "
                 + "Importance LOW/MEDIUM/HIGH, difficulty 1-5. Availability type AVAILABLE/CLASS/WORK/APPOINTMENT/INTERVIEW/UNAVAILABLE. "
