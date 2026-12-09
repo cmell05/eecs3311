@@ -8,6 +8,36 @@ import com.planpilot.domain.AcademicTask;
 /** Explicit DTO projection avoids recursive model graphs and exposes only application state. */
 public final class EvalStateSnapshot {
     private EvalStateSnapshot() { }
+    /** Readable interpretation of saved facts; never an independent feasibility claim. */
+    static String summary(com.fasterxml.jackson.databind.JsonNode state) {
+        int completed = 0; double remaining = 0; double confirmed = 0; double inferred = 0;
+        for (var task : state.path("tasks")) {
+            if (task.path("status").asText().equals("COMPLETED")) completed++;
+            remaining += task.path("remainingHours").asDouble();
+            confirmed += task.path("confirmedHours").asDouble();
+            inferred += task.path("inferredHours").asDouble();
+        }
+        String summary = String.format(java.util.Locale.ROOT,
+                "Saved: %d courses, %d tasks (%d completed, %d incomplete), %d availability entries, %d study sessions. "
+                        + "Confirmed work: %.2f hours; tentative inferred work: %.2f hours; remaining task effort: %.2f hours. ",
+                state.path("courses").size(), state.path("tasks").size(), completed,
+                state.path("tasks").size() - completed, state.path("availability").size(), state.path("sessions").size(),
+                confirmed, inferred, remaining);
+        if (!state.has("schedule")) return summary
+                + "No schedule has been generated, so feasibility has not been assessed. "
+                + "Save any missing tasks and available time, then request and confirm schedule generation. "
+                + "Proposals are not saved records.";
+        if (state.has("workloadDeficitHours")) summary += String.format(java.util.Locale.ROOT,
+                "The saved plan is incomplete: %.2f hours were reported unscheduled. Review recovery options; changes require confirmation. ",
+                state.path("workloadDeficitHours").asDouble());
+        else if (state.path("schedule").path("status").asText().equals("OUTDATED")) summary +=
+                "The saved schedule is outdated; its feasibility for the current workload is not assured. Explicitly request and confirm replanning. ";
+        else summary += "The saved schedule has no recorded workload deficit. This is the saved planning result, not a new feasibility check. ";
+        return summary + "Preferences: maximum session " + state.path("preferences").path("maxSessionMinutes").asInt()
+                + " minutes, break " + state.path("preferences").path("breakMinutes").asInt()
+                + " minutes, preferred period " + state.path("preferences").path("preferredPeriod").asText()
+                + ". No separate soft-preference score has been calculated here.";
+    }
     static ObjectNode read(PlanPilotController controller) {
         ObjectMapper json = new ObjectMapper();
         ObjectNode root = json.createObjectNode();

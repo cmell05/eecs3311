@@ -125,6 +125,19 @@ the dependency and preserves only the course proposal. Confirming saves only
 that course; the task must then be requested and confirmed separately. Date-only
 task deadlines prompt for the missing time rather than assuming one. Invalid
 date/time fields receive readable guidance without exposing parser exceptions.
+Model commands are checked against operation-specific required/allowed fields
+before tool preparation. An incomplete command gets at most one additional
+Gemini call with a targeted schema, using the original request and saved state.
+That call can repair the same operation or ask a clarification; it cannot switch
+to another mutation. If fields are still incomplete, the request returns guidance
+without saving anything or leaving a new proposal. Both real model calls remain
+in telemetry; provider failures still propagate rather than becoming fake success.
+Read-only state responses retain the JSON facts and add a deterministic `summary`
+of saved records, confirmed/inferred work, remaining effort and next steps. The
+summary distinguishes no schedule, recorded deficit and outdated state; it does
+not perform a new feasibility check or invent a soft-preference score.
+Nonliteral confirmation sentences never apply actions: they identify the need
+for a reviewed proposal and the existing literal confirmation contract.
 Like the interactive CLI, each Input first calls the existing refreshProgress.
 Past unreported sessions may receive tentative inferred progress and mark the
 schedule outdated automatically. This inference is deterministic and correctable;

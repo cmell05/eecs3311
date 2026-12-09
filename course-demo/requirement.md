@@ -27,6 +27,9 @@ tool queries may be made between proposal and confirmation; clarification/refusa
 clears the pending action. Missing or ambiguous
 references require clarification. An agent response may contain JSON application
 facts as text rather than a prose summary.
+Read-only state responses also include a deterministic summary of saved records,
+remaining/confirmed/inferred effort and scheduling prerequisites. No schedule
+means feasibility has not been assessed; no soft-preference score is invented.
 
 Available tools (all delegate to the existing application facade): state;
 add_course/update_course/delete_course; parse_task and add_task/update_task/delete_task;
@@ -87,6 +90,10 @@ The configured model defaults to gemini-3.5-flash-lite. Model/network failures
 are execution failures, not fabricated successful answers. Each Input has a
 90-second overall budget and model calls use a 15-second timeout with no HTTP
 retry in evaluation mode. Existing structured-advice repair is bounded.
+Incomplete tool arguments permit at most one additional, observed model call
+to repair the same operation or ask for missing information. Required fields
+are validated before tools run; a failed repair saves nothing. Nonliteral
+confirmation sentences request clarification rather than applying an action.
 Recent conversation excerpts retain at most 20 messages, each capped at 8,000
 characters; application state and pending proposals persist independently.
 

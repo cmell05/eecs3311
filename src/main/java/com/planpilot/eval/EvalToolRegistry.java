@@ -45,16 +45,28 @@ final class EvalToolRegistry {
 
     JsonNode query(String operation, JsonNode a) {
         return switch (operation) {
-            case "state" -> state();
+            case "state" -> {
+                ObjectNode snapshot = state();
+                yield snapshot.put("summary", EvalStateSnapshot.summary(snapshot));
+            }
             case "estimate_effort" -> {
                 var t = task(text(a, "task"));
                 yield json.createObjectNode().put("suggestedHours", controller.requestEffortSuggestion(t))
                         .put("personalized", controller.hasPersonalizedEffortHistory(t)).put("applied", false);
             }
-            case "explain_schedule" -> json.createObjectNode().put("explanation", controller.explainSchedule(text(a, "question")));
-            case "recommend_replan" -> json.valueToTree(controller.requestReplanRecommendation());
-            case "recovery_advice" -> json.valueToTree(controller.requestRecoverySuggestions(controller.getCurrentInfeasibility()
-                    .orElseThrow(() -> new IllegalStateException("Generate an infeasible schedule first."))));
+            case "explain_schedule" -> {
+                requireSchedule();
+                yield json.createObjectNode().put("explanation", controller.explainSchedule(text(a, "question")));
+            }
+            case "recommend_replan" -> {
+                requireSchedule();
+                yield json.valueToTree(controller.requestReplanRecommendation());
+            }
+            case "recovery_advice" -> {
+                var failure = controller.getCurrentInfeasibility()
+                        .orElseThrow(() -> new IllegalStateException(recoveryGuidance()));
+                yield json.valueToTree(controller.requestRecoverySuggestions(failure));
+            }
             case "parse_task" -> {
                 var p = controller.parseNaturalLanguageTask(text(a, "description"));
                 ObjectNode n = json.createObjectNode().put("title", p.title()).put("deadline", p.deadline().toString())
@@ -115,6 +127,9 @@ final class EvalToolRegistry {
                 yield () -> controller.generateSchedule(start, end);
             }
             case "record_progress" -> {
+                if (controller.getProgressSessions().isEmpty())
+                    throw new IllegalStateException("There are no study sessions to update. Save a task and available time, "
+                            + "then request and confirm schedule generation. Select a real session afterward; no progress was recorded.");
                 StudyBlock b = find(controller.getProgressSessions(), text(a, "session"), StudyBlock::getId);
                 ProgressStatus status = enumeration(ProgressStatus.class, text(a, "status"));
                 if (status == ProgressStatus.PLANNED) throw new IllegalArgumentException("Choose COMPLETED, PARTIAL or SKIPPED.");
@@ -125,9 +140,9 @@ final class EvalToolRegistry {
                 var p = new UserPreferences(integer(a, "maxSessionMinutes"), enumeration(StudyPeriod.class, text(a, "preferredPeriod")), integer(a, "breakMinutes"));
                 yield () -> controller.updateUserPreferences(p);
             }
-            case "replan" -> { var option = enumeration(ReplanOption.class, text(a, "option")); yield () -> controller.requestReplan(option); }
+            case "replan" -> { requireSchedule(); var option = enumeration(ReplanOption.class, text(a, "option")); yield () -> controller.requestReplan(option); }
             case "recover" -> {
-                var failure = controller.getCurrentInfeasibility().orElseThrow(() -> new IllegalStateException("Generate an infeasible schedule first."));
+                var failure = controller.getCurrentInfeasibility().orElseThrow(() -> new IllegalStateException(recoveryGuidance()));
                 var kind = enumeration(com.planpilot.ai.RecoveryAction.class, text(a, "action"));
                 var request = new RecoveryRequest(failure.getPartialSchedule().getId(), kind,
                         kind == com.planpilot.ai.RecoveryAction.ADD_AVAILABILITY ? new AvailabilityBlock(dateTime(text(a, "start"), "start"), dateTime(text(a, "end"), "end"), AvailabilityType.AVAILABLE) : null,
@@ -169,6 +184,22 @@ final class EvalToolRegistry {
         return id == null ? new AvailabilityBlock(start, end, type) : new AvailabilityBlock(id, start, end, type);
     }
     private Course course(String ref) { return find(controller.getCourses(), ref, Course::getId, Course::getCode, Course::getName); }
+
+    private void requireSchedule() {
+        if (controller.getCurrentSchedule().isEmpty()) throw new IllegalStateException(
+                "No schedule has been generated. Save tasks and available time, then request and confirm schedule generation first. "
+                        + "Feasibility has not been assessed; no schedule was created or changed by this request.");
+    }
+
+    private String recoveryGuidance() {
+        return controller.getCurrentSchedule().isEmpty()
+                ? "No schedule or detected workload deficit exists, so no recovery action can be proposed. "
+                + "Save tasks and available time, then request and confirm schedule generation. "
+                + "If work does not fit, review the reported deficit before choosing a recovery action. Nothing was changed."
+                : "The current schedule has no recorded workload deficit requiring recovery. "
+                + "Review the saved schedule; if it is outdated, explicitly request and confirm replanning first. "
+                + "No recovery action has been proposed or applied.";
+    }
 
     private static LocalDateTime dateTime(String value, String field) {
         try { return LocalDateTime.parse(value); }

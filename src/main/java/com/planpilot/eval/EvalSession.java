@@ -75,24 +75,26 @@ public final class EvalSession implements AutoCloseable {
             }
         } else if (java.util.Set.of("no", "cancel", "reject").contains(normalized)) {
             pending = null; output = "Cancelled. No pending action was applied.";
+        } else if (normalized.matches("^(confirm|approve|accept)\\b.+")) {
+            output = pending == null
+                    ? "There is no pending action to confirm. Request and review a proposal first; nothing was applied."
+                    : "Nothing was applied. To approve only the pending proposal, reply exactly confirm, yes or accept. "
+                    + "A confirmation cannot include additional actions.";
         } else {
             var state = trace.observe("execute_tool", "state", "{}", tools::state, JsonNode::toString);
             var prompt = json.createObjectNode().put("referenceDateTime", LocalDateTime.now(clock).toString())
                     .put("timeZone", clock.getZone().getId()).put("input", input);
             prompt.set("state", state); prompt.set("conversation", json.valueToTree(history));
             if (pending != null) prompt.putObject("pendingAction").put("operation", pending.operation()).set("arguments", pending.arguments());
-            String reply = client.generateJson(instruction(), prompt.toString(), responseSchema());
-            JsonNode command;
-            try {
-                command = json.reader().with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(reply);
-            } catch (com.fasterxml.jackson.core.JsonProcessingException malformed) {
-                throw new com.planpilot.ai.LLMClientException("Gemini returned an invalid evaluation operation.");
-            }
+            JsonNode command = route(prompt);
             String operation = EvalToolRegistry.text(command, "operation");
             JsonNode arguments = command.path("arguments");
-            if (!arguments.isObject() || !EvalToolRegistry.TOOLS.containsKey(operation))
-                throw new com.planpilot.ai.LLMClientException("Gemini returned an unsupported evaluation operation.");
+            List<String> problems = EvalCommandContract.problems(operation, arguments);
             output = validated(() -> {
+                if (!problems.isEmpty()) {
+                    pending = null;
+                    return EvalCommandContract.clarification(operation, problems);
+                }
                 if (awaitingCourseConfirmation(operation, arguments)) {
                     return "The referenced course is still awaiting confirmation and has not been saved. "
                             + "Reply exactly confirm to create only the proposed course, or cancel to discard it. "
@@ -127,6 +129,36 @@ public final class EvalSession implements AutoCloseable {
         history.add(Map.of("role", "assistant", "content", limited(output)));
         while (history.size() > 20) history.remove(0);
         return output;
+    }
+
+    private JsonNode route(com.fasterxml.jackson.databind.node.ObjectNode prompt) {
+        JsonNode command = decode(client.generateJson(instruction(), prompt.toString(), responseSchema()));
+        String operation = command.path("operation").asText();
+        List<String> problems = EvalCommandContract.problems(operation, command.path("arguments"));
+        if (problems.isEmpty()) return command;
+        var repair = prompt.deepCopy();
+        repair.set("rejectedCommand", command);
+        repair.set("argumentProblems", json.valueToTree(problems));
+        JsonNode corrected = decode(client.generateJson(instruction()
+                + " Repair this incomplete operation ONCE using the original user input and saved facts. "
+                + "Use only the original operation or clarify(question). Do not invent missing details or assume a deadline/time. "
+                + "If the user did not supply enough information, return a specific nonblank clarification question. "
+                + "Do not apply or confirm anything.", repair.toString(), EvalCommandContract.repairSchema(operation)));
+        if (!corrected.path("operation").asText().equals(operation) && !corrected.path("operation").asText().equals("clarify"))
+            throw new com.planpilot.ai.LLMClientException("Gemini returned an unsupported evaluation operation.");
+        return corrected;
+    }
+
+    private JsonNode decode(String reply) {
+        try {
+            JsonNode command = json.reader().with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(reply);
+            if (command == null || !command.isObject() || !command.path("operation").isTextual()
+                    || !command.path("arguments").isObject() || !EvalToolRegistry.TOOLS.containsKey(command.path("operation").asText()))
+                throw new com.planpilot.ai.LLMClientException("Gemini returned an unsupported evaluation operation.");
+            return command;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException malformed) {
+            throw new com.planpilot.ai.LLMClientException("Gemini returned an invalid evaluation operation.");
+        }
     }
 
     private String validated(java.util.function.Supplier<String> action) {
@@ -165,6 +197,11 @@ public final class EvalSession implements AutoCloseable {
                 + "Arguments are typed fields, dates YYYY-MM-DD, local times YYYY-MM-DDTHH:MM; resolve relative dates from referenceDateTime. "
                 + "Use state and conversation to resolve references, never invent record IDs, courses, tasks, availability, progress or tool results. "
                 + "Use parse_task(description) for natural-language task proposals so the existing task parser is used. "
+                + "Use the exact operation-specific argument names; include all its required fields and no unrelated fields. "
+                + "Availability needs start and end local date/times and type, not startDate/endDate/status. "
+                + "generate_schedule needs both startDate and endDate. clarify always needs a nonblank question. "
+                + "Choose record_progress for progress changes; never substitute state for an unfulfilled mutation. "
+                + "When a prerequisite is missing, clarify what must be saved/generated first rather than claiming completion. "
                 + "If a deadline date is given without a time, ask the user for the time; never invent one. "
                 + "A pending course proposal is not a saved course. If a task references that pending course, "
                 + "use parse_task(description) including the referenced course code; the adapter will explain that only the course "

@@ -94,10 +94,11 @@ class EvalSessionTest {
 
     @Test void failedReplacementProposalCannotAccidentallyConfirmAnOlderAction() {
         var replies = new ArrayDeque<>(List.of(command("add_course", "{\"code\":\"EECS3311\",\"name\":\"Design\"}"),
+                command("add_course", "{\"code\":\"\",\"name\":\"Invalid\"}"),
                 command("add_course", "{\"code\":\"\",\"name\":\"Invalid\"}")));
         try (var session = session(directory, (s, p) -> replies.remove()); var trace = new EvalTrace(new Exporter(), List.of())) {
             session.answer("Add EECS3311", trace);
-            assertTrue(session.answer("Instead add a blank course code", trace).contains("could not be applied"));
+            assertTrue(session.answer("Instead add a blank course code", trace).contains("Nothing was saved or changed"));
             assertTrue(session.answer("confirm", trace).contains("no pending action"));
             assertTrue(session.controller().getCourses().isEmpty());
         }
