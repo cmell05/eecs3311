@@ -15,7 +15,7 @@ public final class EvalMain {
     public static void main(String[] args) {
         int status = run(args, System.in, System.out, System.err, () -> {
             var c = EvalConfiguration.load();
-            var session = new EvalSession(new GeminiLLMClient(c.gemini(), c.modelTimeout(), 1), c.gemini().getModel(),
+            var session = new EvalSession(new GeminiLLMClient(c.gemini(), c.modelTimeout(), EvalConfiguration.MODEL_HTTP_ATTEMPTS), c.gemini().getModel(),
                     c.journal(), c.clock(), c.inputTimeout());
             return new Context(session, settings -> EvalTrace.fromSettings(settings, c.gemini().getApiKey()));
         });

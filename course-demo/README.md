@@ -45,8 +45,15 @@ export GEMINI_MODEL=gemini-3.5-flash-lite
 
 Do not paste keys into prompts, commands containing literal values, reports or
 source. `GEMINI_MODEL` is optional; the name above is the existing default.
-Evaluation model calls time out after 15 seconds with one HTTP attempt. One
-Input has a 90-second total budget, below the transport's 120-second timeout.
+Each evaluation HTTP attempt times out after 15 seconds. Transient responses
+(429/500/502/503/504) allow at most three attempts using the existing client,
+with 500 ms and 1,000 ms backoffs. Permanent HTTP errors are not retried.
+One Input still has a 90-second total budget across all calls, retries and
+structured-command repair, below the transport's 120-second timeout. Timeout
+cancellation interrupts the active work; retries never restart the whole Input
+or replay application mutations. Exhausted provider failures remain failures.
+Model observations represent logical client calls, not one span per HTTP
+attempt; no additional successful responses or observations are fabricated.
 The usual Stage 2 client retains its existing timeout/retry defaults.
 Model credentials stay in Java; KUMA credentials stay in Python. Per-input OTLP
 settings are sent in the JSON envelope, never in model prompts. Known model/OTLP

@@ -13,6 +13,62 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GeminiLLMClientTest {
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory;
+
+    private com.planpilot.config.GeminiConfiguration evaluationConfiguration() throws Exception {
+        var method = com.planpilot.config.GeminiConfiguration.class.getDeclaredMethod("fromValues", String.class, String.class);
+        method.setAccessible(true);
+        return (com.planpilot.config.GeminiConfiguration) method.invoke(null, "test-key", null);
+    }
+
+    @Test void evaluationRecoversFrom503BeforeProposingAndConfirmsOnlyOnce() throws Exception {
+        assertEquals(3, com.planpilot.eval.EvalConfiguration.MODEL_HTTP_ATTEMPTS);
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var first = new AtomicReference<HttpRequest>();
+        var client = new GeminiLLMClient(evaluationConfiguration(), java.time.Duration.ofSeconds(15),
+                com.planpilot.eval.EvalConfiguration.MODEL_HTTP_ATTEMPTS, request -> {
+            if (first.get() == null) first.set(request);
+            org.junit.jupiter.api.Assertions.assertSame(first.get(), request, "HTTP retry must reuse the original model request");
+            if (calls.incrementAndGet() == 1) return new GeminiLLMClient.TransportResponse(503, "private provider body");
+            String reply = "{\"operation\":\"add_course\",\"arguments\":{\"code\":\"MATH201\",\"name\":\"Mathematics\"}}";
+            return new GeminiLLMClient.TransportResponse(200,
+                    "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":" + new ObjectMapper().writeValueAsString(reply) + "}]}}]}");
+        }, new ObjectMapper());
+        try (var session = new com.planpilot.eval.EvalSession(client, "test-model", directory.resolve("state.json"),
+                java.time.Clock.fixed(java.time.Instant.parse("2026-12-03T14:00:00Z"), java.time.ZoneOffset.UTC), java.time.Duration.ofSeconds(5));
+             var trace = com.planpilot.eval.EvalTrace.fromSettings(new ObjectMapper().createObjectNode(), "test-key")) {
+            assertTrue(session.answer("Create MATH201 Mathematics", trace).contains("Nothing has been applied"));
+            JsonNode result = objectMapper.readTree(session.answer("confirm", trace));
+            assertEquals(1, result.path("state").path("courses").size());
+            assertTrue(session.answer("confirm", trace).contains("no pending action"));
+            assertEquals(2, calls.get(), "Confirmation must not replay the model call or course creation");
+        }
+    }
+
+    @Test void evaluationTransientRetriesStopAfterThreeAttemptsAndRetainFinalStatus() throws Exception {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var client = new GeminiLLMClient(evaluationConfiguration(), java.time.Duration.ofSeconds(15),
+                com.planpilot.eval.EvalConfiguration.MODEL_HTTP_ATTEMPTS, request -> {
+            calls.incrementAndGet(); return new GeminiLLMClient.TransportResponse(503, "private provider body");
+        }, new ObjectMapper());
+        var failure = assertThrows(LLMClientException.class, () -> client.generateText("system", "prompt"));
+        assertEquals(3, calls.get());
+        assertEquals(503, failure.getHttpStatus());
+        assertFalse(failure.getMessage().contains("private provider body"));
+    }
+
+    @Test void evaluationDoesNotRetryPermanentHttpFailures() throws Exception {
+        for (int status : new int[]{400, 401, 403}) {
+            var calls = new java.util.concurrent.atomic.AtomicInteger();
+            var client = new GeminiLLMClient(evaluationConfiguration(), java.time.Duration.ofSeconds(15),
+                    com.planpilot.eval.EvalConfiguration.MODEL_HTTP_ATTEMPTS, request -> {
+                calls.incrementAndGet(); return new GeminiLLMClient.TransportResponse(status, "private body");
+            }, new ObjectMapper());
+            var failure = assertThrows(LLMClientException.class, () -> client.generateText("system", "prompt"));
+            assertEquals(1, calls.get()); assertEquals(status, failure.getHttpStatus());
+        }
+    }
+
     @org.junit.jupiter.api.Test void evaluationPolicyUsesConfiguredModelTimeoutAndOneActualHttpAttempt() throws Exception {
         var method = com.planpilot.config.GeminiConfiguration.class.getDeclaredMethod("fromValues", String.class, String.class, String.class);
         method.setAccessible(true);

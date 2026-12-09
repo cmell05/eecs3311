@@ -9,6 +9,9 @@ import java.time.Duration;
 /** Environment-only configuration. Model prompts cannot select paths, endpoints or credentials. */
 public record EvalConfiguration(GeminiConfiguration gemini, Clock clock, Path journal,
                                 Duration modelTimeout, Duration inputTimeout) {
+    /** One initial HTTP attempt plus two bounded retries for transient status codes. */
+    public static final int MODEL_HTTP_ATTEMPTS = 3;
+
     public static EvalConfiguration load() throws java.io.IOException {
         var gemini = GeminiConfiguration.load();
         Path root;

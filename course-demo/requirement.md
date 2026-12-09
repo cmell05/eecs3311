@@ -88,8 +88,12 @@ The deterministic greedy planner does not search every possible arrangement.
 Gemini credentials are required for conversational interpretation and AI features.
 The configured model defaults to gemini-3.5-flash-lite. Model/network failures
 are execution failures, not fabricated successful answers. Each Input has a
-90-second overall budget and model calls use a 15-second timeout with no HTTP
-retry in evaluation mode. Existing structured-advice repair is bounded.
+90-second overall budget across all calls and retries. Each HTTP attempt uses
+a 15-second timeout; transient HTTP 429/500/502/503/504 responses allow at most
+three attempts with 500 ms and 1,000 ms backoffs. Permanent errors are not
+retried. Time-budget cancellation interrupts active work. HTTP retries never
+replay tool actions, and exhausted failures remain failures. Existing
+structured-advice repair is bounded.
 Incomplete tool arguments permit at most one additional, observed model call
 to repair the same operation or ask for missing information. Required fields
 are validated before tools run; a failed repair saves nothing. Nonliteral
