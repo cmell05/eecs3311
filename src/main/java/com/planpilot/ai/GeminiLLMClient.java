@@ -11,6 +11,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.Objects;
 
@@ -29,9 +30,11 @@ public final class GeminiLLMClient implements LLMClient {
     private URI endpoint = ENDPOINT;
     private Duration requestTimeout = REQUEST_TIMEOUT;
     private int maxAttempts = 3;
+    private boolean retryTimeouts;
 
     public GeminiLLMClient(GeminiConfiguration configuration) {
-        this(configuration, REQUEST_TIMEOUT, 3);
+        this(configuration.getApiKey(), defaultTransport(), new ObjectMapper());
+        endpoint = modelEndpoint(configuration);
     }
 
     /** Evaluation can bound requests without changing the normal application's retry policy. */
@@ -44,10 +47,15 @@ public final class GeminiLLMClient implements LLMClient {
         this(configuration.getApiKey(), transport, mapper);
         if (timeout == null || timeout.isZero() || timeout.isNegative() || attempts < 1 || attempts > 3)
             throw new IllegalArgumentException("Invalid Gemini request policy.");
-        endpoint = URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
-                + configuration.getModel() + ":generateContent");
+        endpoint = modelEndpoint(configuration);
+        retryTimeouts = true;
         requestTimeout = timeout;
         maxAttempts = attempts;
+    }
+
+    private static URI modelEndpoint(GeminiConfiguration configuration) {
+        return URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
+                + configuration.getModel() + ":generateContent");
     }
 
     GeminiLLMClient(
@@ -88,14 +96,18 @@ public final class GeminiLLMClient implements LLMClient {
                 .build();
 
         try {
-            TransportResponse response = null;
-            for (int attempt = 0; attempt < maxAttempts; attempt++) {
-                response = transport.send(request);
-                if (!isTransient(response.statusCode())) break;
-                if (attempt == maxAttempts - 1) {
-                    throw new LLMClientException("Gemini is temporarily unavailable. Please try again shortly.", response.statusCode());
+            TransportResponse response;
+            for (int attempt = 1; ; attempt++) {
+                try {
+                    response = transport.send(request);
+                    if (!isTransient(response.statusCode())) break;
+                    if (attempt >= maxAttempts) {
+                        throw new LLMClientException("Gemini is temporarily unavailable. Please try again shortly.", response.statusCode());
+                    }
+                } catch (HttpTimeoutException timeout) {
+                    if (!retryTimeouts || attempt >= maxAttempts) throw timeout;
                 }
-                sleeper.sleep(500L * (attempt + 1));
+                sleeper.sleep(500L * attempt);
             }
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw apiFailure(response);
@@ -104,7 +116,7 @@ public final class GeminiLLMClient implements LLMClient {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new LLMClientException("Gemini request was interrupted.", exception);
-        } catch (java.net.http.HttpTimeoutException exception) {
+        } catch (HttpTimeoutException exception) {
             throw new LLMClientException("Gemini took too long to respond. Please try again shortly.", exception);
         } catch (IOException exception) {
             throw new LLMClientException(

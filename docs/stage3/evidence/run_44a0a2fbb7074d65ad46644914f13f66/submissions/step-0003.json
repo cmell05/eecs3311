@@ -1,0 +1,296 @@
+{
+  "input_id": "step-4",
+  "status": "completed",
+  "output": "{\"status\":\"applied\",\"state\":{\"courses\":[{\"id\":\"fb775351-90b3-453e-bf9b-f6be334eb935\",\"code\":\"CS101\",\"name\":\"Introduction to Computer Science\"},{\"id\":\"7e723e2f-2876-4745-8ad7-e6ff26a245e0\",\"code\":\"MATH201\",\"name\":\"Calculus I\"}],\"tasks\":[],\"availability\":[],\"preferences\":{\"maxSessionMinutes\":60,\"breakMinutes\":10,\"preferredPeriod\":\"ANY\"},\"sessions\":[],\"progressHistory\":[]}}",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [
+      {
+        "path": "/workspace/state/case-1826929391841161172",
+        "change_type": "modified",
+        "file_type": "directory",
+        "before_hash": null,
+        "after_hash": null,
+        "before_size": 4096,
+        "after_size": 4096,
+        "before_mode": 448,
+        "after_mode": 448,
+        "old_path": null,
+        "complete": true,
+        "reason": null,
+        "diff": null
+      },
+      {
+        "path": "/workspace/state/case-1826929391841161172/progress.json",
+        "change_type": "modified",
+        "file_type": "file",
+        "before_hash": "sha256:18a63a6dd33995420d5f7a81858a167ee066aedeb3f776fb270b2b8c9cd7c742",
+        "after_hash": "sha256:a97f755213e5dc16ad2b26e6bd228bcaf343208fc74c570c5a37a00812660d91",
+        "before_size": 468,
+        "after_size": 584,
+        "before_mode": 384,
+        "after_mode": 384,
+        "old_path": null,
+        "complete": true,
+        "reason": null,
+        "diff": null
+      }
+    ],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 1,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {
+    "/workspace/state/case-1826929391841161172/progress.json": "--- /workspace/state/case-1826929391841161172/progress.json\n+++ /workspace/state/case-1826929391841161172/progress.json\n@@ -8,6 +8,10 @@\n       \"id\" : \"fb775351-90b3-453e-bf9b-f6be334eb935\",\n       \"code\" : \"CS101\",\n       \"name\" : \"Introduction to Computer Science\"\n+    }, {\n+      \"id\" : \"7e723e2f-2876-4745-8ad7-e6ff26a245e0\",\n+      \"code\" : \"MATH201\",\n+      \"name\" : \"Calculus I\"\n     } ],\n     \"availability\" : [ ],\n     \"preferences\" : {\n"
+  },
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_44a0a2fbb7074d65ad46644914f13f66",
+      "case_id": "case_006c51cfb34e4384801ddfbdba071ac8",
+      "input_id": "step-4",
+      "spans": [
+        {
+          "trace_id": "ee90a97f8e439ae922379de85b9dc928",
+          "span_id": "f3e2f466bed38124",
+          "parent_span_id": null,
+          "name": "invoke_agent PlanPilot",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796878736787048543,
+          "end_time_unix_nano": 1796878736789264710,
+          "duration_nano": 2216167,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "unknown_service:java",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.planpilot.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ee90a97f8e439ae922379de85b9dc928",
+          "span_id": "73c3b2ee87651f3f",
+          "parent_span_id": "f3e2f466bed38124",
+          "name": "refresh_progress",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796878736787076793,
+          "end_time_unix_nano": 1796878736787333376,
+          "duration_nano": 256583,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "refresh_progress",
+            "gen_ai.tool.call.arguments": {},
+            "gen_ai.tool.call.result": {
+              "courses": [
+                {
+                  "id": "fb775351-90b3-453e-bf9b-f6be334eb935",
+                  "code": "CS101",
+                  "name": "Introduction to Computer Science"
+                }
+              ],
+              "tasks": [],
+              "availability": [],
+              "preferences": {
+                "maxSessionMinutes": 60,
+                "breakMinutes": 10,
+                "preferredPeriod": "ANY"
+              },
+              "sessions": [],
+              "progressHistory": []
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "unknown_service:java",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.planpilot.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "ee90a97f8e439ae922379de85b9dc928",
+          "span_id": "aca6177f062e5e0d",
+          "parent_span_id": "f3e2f466bed38124",
+          "name": "add_course",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796878736787840168,
+          "end_time_unix_nano": 1796878736788848876,
+          "duration_nano": 1008708,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "add_course",
+            "gen_ai.tool.call.arguments": {
+              "code": "MATH201",
+              "name": "Calculus I"
+            },
+            "gen_ai.tool.call.result": {
+              "status": "applied",
+              "state": {
+                "courses": [
+                  {
+                    "id": "fb775351-90b3-453e-bf9b-f6be334eb935",
+                    "code": "CS101",
+                    "name": "Introduction to Computer Science"
+                  },
+                  {
+                    "id": "7e723e2f-2876-4745-8ad7-e6ff26a245e0",
+                    "code": "MATH201",
+                    "name": "Calculus I"
+                  }
+                ],
+                "tasks": [],
+                "availability": [],
+                "preferences": {
+                  "maxSessionMinutes": 60,
+                  "breakMinutes": 10,
+                  "preferredPeriod": "ANY"
+                },
+                "sessions": [],
+                "progressHistory": []
+              }
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "unknown_service:java",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.planpilot.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 3,
+      "retained_spans": 3,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_44a0a2fbb7074d65ad46644914f13f66",
+      "input_id": "step-4",
+      "step_id": "step-4",
+      "submission_id": "submission-8724b6223c7fd453c6a1375bae470e5c",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "file_change",
+          "path": "state/case-1826929391841161172",
+          "change_type": "modified",
+          "size_bytes": 4096
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "file_change",
+          "path": "state/case-1826929391841161172/progress.json",
+          "change_type": "modified",
+          "size_bytes": 584,
+          "before_sha256": "18a63a6dd33995420d5f7a81858a167ee066aedeb3f776fb270b2b8c9cd7c742",
+          "after_sha256": "a97f755213e5dc16ad2b26e6bd228bcaf343208fc74c570c5a37a00812660d91"
+        },
+        {
+          "component_id": "component-0002",
+          "sequence": 2,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "9d5cbe4c3502918364c4ca161aede04050c133a375149c06b399da6430b58933",
+          "size_bytes": 2876,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0003",
+          "sequence": 3,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "4fafe252c21ad919246d227f2218551d8a19c1be8a566cc596c31aa63b644a73"
+        }
+      ]
+    },
+    "runtime_file_sources": {
+      "state/case-1826929391841161172": 0,
+      "state/case-1826929391841161172/progress.json": 1
+    },
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 2,
+      "retained_count": 2,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

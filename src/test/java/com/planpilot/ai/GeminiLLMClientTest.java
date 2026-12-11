@@ -22,6 +22,14 @@ class GeminiLLMClientTest {
     }
 
     @Test void evaluationRecoversFrom503BeforeProposingAndConfirmsOnlyOnce() throws Exception {
+        verifyProposalAfterTransientFailure(false);
+    }
+
+    @Test void evaluationRecoversFromTimeoutBeforeProposingAndConfirmsOnlyOnce() throws Exception {
+        verifyProposalAfterTransientFailure(true);
+    }
+
+    private void verifyProposalAfterTransientFailure(boolean timedOut) throws Exception {
         assertEquals(3, com.planpilot.eval.EvalConfiguration.MODEL_HTTP_ATTEMPTS);
         var calls = new java.util.concurrent.atomic.AtomicInteger();
         var first = new AtomicReference<HttpRequest>();
@@ -29,7 +37,10 @@ class GeminiLLMClientTest {
                 com.planpilot.eval.EvalConfiguration.MODEL_HTTP_ATTEMPTS, request -> {
             if (first.get() == null) first.set(request);
             org.junit.jupiter.api.Assertions.assertSame(first.get(), request, "HTTP retry must reuse the original model request");
-            if (calls.incrementAndGet() == 1) return new GeminiLLMClient.TransportResponse(503, "private provider body");
+            if (calls.incrementAndGet() == 1) {
+                if (timedOut) throw new java.net.http.HttpTimeoutException("private transport detail");
+                return new GeminiLLMClient.TransportResponse(503, "private provider body");
+            }
             String reply = "{\"operation\":\"add_course\",\"arguments\":{\"code\":\"MATH201\",\"name\":\"Mathematics\"}}";
             return new GeminiLLMClient.TransportResponse(200,
                     "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":" + new ObjectMapper().writeValueAsString(reply) + "}]}}]}");
@@ -55,6 +66,18 @@ class GeminiLLMClientTest {
         assertEquals(3, calls.get());
         assertEquals(503, failure.getHttpStatus());
         assertFalse(failure.getMessage().contains("private provider body"));
+    }
+
+    @Test void evaluationTimeoutRetriesStopAfterThreeAttempts() throws Exception {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var client = new GeminiLLMClient(evaluationConfiguration(), java.time.Duration.ofSeconds(15),
+                com.planpilot.eval.EvalConfiguration.MODEL_HTTP_ATTEMPTS, request -> {
+            calls.incrementAndGet();
+            throw new java.net.http.HttpTimeoutException("private transport detail");
+        }, objectMapper);
+        var failure = assertThrows(LLMClientException.class, () -> client.generateText("system", "prompt"));
+        assertEquals(3, calls.get());
+        assertEquals("Gemini took too long to respond. Please try again shortly.", failure.getMessage());
     }
 
     @Test void evaluationDoesNotRetryPermanentHttpFailures() throws Exception {

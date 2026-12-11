@@ -1,0 +1,175 @@
+{
+  "input_id": "step-6",
+  "status": "completed",
+  "output": "There is no pending action to confirm.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_e9d7a410636e40eebccc006395cf099a",
+      "case_id": "case_b74d8f85912b4d1cb85777af9707a87e",
+      "input_id": "step-6",
+      "spans": [
+        {
+          "trace_id": "36668857c6f89443c97bdeee23aac4e7",
+          "span_id": "2f377cbd4f54c0fc",
+          "parent_span_id": null,
+          "name": "invoke_agent PlanPilot",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796878502411875754,
+          "end_time_unix_nano": 1796878502412639296,
+          "duration_nano": 763542,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "unknown_service:java",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.planpilot.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "36668857c6f89443c97bdeee23aac4e7",
+          "span_id": "04fa0737ddbbe2e7",
+          "parent_span_id": "2f377cbd4f54c0fc",
+          "name": "refresh_progress",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796878502411909379,
+          "end_time_unix_nano": 1796878502412167504,
+          "duration_nano": 258125,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "refresh_progress",
+            "gen_ai.tool.call.arguments": {},
+            "gen_ai.tool.call.result": {
+              "courses": [],
+              "tasks": [],
+              "availability": [],
+              "preferences": {
+                "maxSessionMinutes": 60,
+                "breakMinutes": 10,
+                "preferredPeriod": "ANY"
+              },
+              "sessions": [],
+              "progressHistory": []
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "unknown_service:java",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "com.planpilot.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 2,
+      "retained_spans": 2,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_e9d7a410636e40eebccc006395cf099a",
+      "input_id": "step-6",
+      "step_id": "step-6",
+      "submission_id": "submission-2443a1297f856e2f3607c1f0775b8fbd",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "1196c1f02fc709dee54dcddb9f4d12490cc78e6329aae39b9caffebe088df434",
+          "size_bytes": 1654,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "3889c84265413cc26b89272884b89f7e5611432c9604d6a9ba023eeae37e93a9"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

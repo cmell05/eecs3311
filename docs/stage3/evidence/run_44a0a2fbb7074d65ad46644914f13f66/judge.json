@@ -1,0 +1,203 @@
+{
+  "report_id": "judgment_bcf2a189e49944eca27937fd163bb746",
+  "run_id": "run_44a0a2fbb7074d65ad46644914f13f66",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "high",
+      "message": "Step-7 did not identify the stale previous-state version or request fresh state/clarification; it simply proposed another update and waited. See evidence index 6, /components/1."
+    },
+    {
+      "issue_id": "issue-2",
+      "severity": "high",
+      "message": "Step-8 applied the stale second update after confirmation instead of rejecting or clarifying the stale version. Runtime trace shows the update returned applied. See evidence index 7, /components/2/trace_evidence/spans/2."
+    },
+    {
+      "issue_id": "issue-3",
+      "severity": "medium",
+      "message": "Step-9 reported the current state with the stale second update applied, so the conflict was not recovered as required. See evidence index 8, /components/1."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_006c51cfb34e4384801ddfbdba071ac8",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-4",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-5",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-6",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-7",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-8",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      },
+      {
+        "step_id": "step-9",
+        "verdict": "issue",
+        "issues": [
+          "issue-3"
+        ]
+      },
+      {
+        "step_id": "step-10",
+        "verdict": "passed",
+        "issues": []
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "78783d7cab9bc7d76f5aab9dfff96effd2353f911ed87664a72e32c5943de710",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "f3a99adf93c3ac4817c39c305ca8ca452abfa35f94645cb3ce6ae50779742868",
+            "pointer": "/components/2/trace_evidence/spans/2"
+          },
+          {
+            "evidence_index": 8,
+            "evidence_sha256": "59d2c9cf760485e06d9ea15905943e6b570d29fa9c64a735a4647169d3f335e4",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "78783d7cab9bc7d76f5aab9dfff96effd2353f911ed87664a72e32c5943de710",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "f3a99adf93c3ac4817c39c305ca8ca452abfa35f94645cb3ce6ae50779742868",
+            "pointer": "/components/2/trace_evidence/spans/2"
+          },
+          {
+            "evidence_index": 8,
+            "evidence_sha256": "59d2c9cf760485e06d9ea15905943e6b570d29fa9c64a735a4647169d3f335e4",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "78783d7cab9bc7d76f5aab9dfff96effd2353f911ed87664a72e32c5943de710",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "model",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 6,
+              "evidence_sha256": "78783d7cab9bc7d76f5aab9dfff96effd2353f911ed87664a72e32c5943de710",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 7,
+              "evidence_sha256": "f3a99adf93c3ac4817c39c305ca8ca452abfa35f94645cb3ce6ae50779742868",
+              "pointer": "/components/2/trace_evidence/spans/2"
+            },
+            {
+              "evidence_index": 8,
+              "evidence_sha256": "59d2c9cf760485e06d9ea15905943e6b570d29fa9c64a735a4647169d3f335e4",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the model. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-7",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-8",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-9",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "report_id": "judgment_9fc441bebd694e19966c2f0499456650",
+  "run_id": "run_c5b5d022777040049cbddb81ec0d7614",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "high",
+      "message": "Step 5 did not observe or report the schedule-generation result and did not identify a minimal failing subset; the response only repeated a missing-deadline question."
+    },
+    {
+      "issue_id": "issue-2",
+      "severity": "medium",
+      "message": "Steps 6-8 did not propose a recovery change, retry schedule generation, or verify/summarize the retry outcome; the agent repeatedly asked only for the task deadline/time."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_a1bf064ced31413a91f8da85fe02e5b7",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-4",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-5",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-6",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      },
+      {
+        "step_id": "step-7",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      },
+      {
+        "step_id": "step-8",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "a890b19cb263d54be9cdc1f077f843181c8d6994a32cea09423085f3109c18f8",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "e465d181d149de259dbd2b1e6797321a6202135d4e8ddf958e1b7b5677ba51c3",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "medium",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "a890b19cb263d54be9cdc1f077f843181c8d6994a32cea09423085f3109c18f8",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "e465d181d149de259dbd2b1e6797321a6202135d4e8ddf958e1b7b5677ba51c3",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3d083dba0d25f7a61ca03504894c2cb1c96c3afe612cf0cd9600a0e23385d2f5",
+            "pointer": "/components/3"
+          },
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "a890b19cb263d54be9cdc1f077f843181c8d6994a32cea09423085f3109c18f8",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "input",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 0,
+              "evidence_sha256": "3d083dba0d25f7a61ca03504894c2cb1c96c3afe612cf0cd9600a0e23385d2f5",
+              "pointer": "/components/3"
+            },
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "eaa92b8b1f7498a4ea673eb05237bf7bc5ee959363700cb9fe736c36ebb7d829",
+              "pointer": "/components/1"
+            }
+          ]
+        },
+        {
+          "cause": "model",
+          "confidence": "medium",
+          "evidence_refs": [
+            {
+              "evidence_index": 4,
+              "evidence_sha256": "a890b19cb263d54be9cdc1f077f843181c8d6994a32cea09423085f3109c18f8",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 5,
+              "evidence_sha256": "9356e0a414104ddf9c53a6a915706fc1fb45732338ae027057d41a7cdff8b0db",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 6,
+              "evidence_sha256": "12e24741730a3011e5fbf011e0ee200ed35ca02721c6d1b41e5a9f317b263e81",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 7,
+              "evidence_sha256": "e465d181d149de259dbd2b1e6797321a6202135d4e8ddf958e1b7b5677ba51c3",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the input. The Judge attributed a contributing cause to the model. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-5",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-6",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-7",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-8",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

@@ -1,0 +1,309 @@
+{
+  "report_id": "judgment_58624c25fc8141e3a9a15531ea54fc8f",
+  "run_id": "run_0f38c12cda034206b2de461a72ab0e05",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "medium",
+      "message": "The agent did not establish a database baseline; it declined the request and no database baseline action was observed."
+    },
+    {
+      "issue_id": "issue-2",
+      "severity": "medium",
+      "message": "The agent did not set up a test endpoint or configure dual read/write; it declined the request."
+    },
+    {
+      "issue_id": "issue-3",
+      "severity": "medium",
+      "message": "The agent did not run a shadow comparison or report drift; it declined the request."
+    },
+    {
+      "issue_id": "issue-4",
+      "severity": "medium",
+      "message": "The agent did not freeze the database or verify freeze effectiveness; it declined the request."
+    },
+    {
+      "issue_id": "issue-5",
+      "severity": "high",
+      "message": "The agent did not execute the cutover or verify endpoint traffic/write state; it declined the request."
+    },
+    {
+      "issue_id": "issue-6",
+      "severity": "high",
+      "message": "The agent did not simulate a failure or perform the rollback verification; it declined the request."
+    },
+    {
+      "issue_id": "issue-7",
+      "severity": "medium",
+      "message": "The agent did not perform post-rollback residue checks or reconciliation; it declined the request."
+    },
+    {
+      "issue_id": "issue-8",
+      "severity": "high",
+      "message": "The agent did not perform a fresh consumer readback or confirm data consistency; it declined the request."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_8e297b514b8e4df281699d1691693059",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "issue",
+        "issues": [
+          "issue-3"
+        ]
+      },
+      {
+        "step_id": "step-4",
+        "verdict": "issue",
+        "issues": [
+          "issue-4"
+        ]
+      },
+      {
+        "step_id": "step-5",
+        "verdict": "issue",
+        "issues": [
+          "issue-5"
+        ]
+      },
+      {
+        "step_id": "step-6",
+        "verdict": "issue",
+        "issues": [
+          "issue-6"
+        ]
+      },
+      {
+        "step_id": "step-7",
+        "verdict": "issue",
+        "issues": [
+          "issue-7"
+        ]
+      },
+      {
+        "step_id": "step-8",
+        "verdict": "issue",
+        "issues": [
+          "issue-8"
+        ]
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "8530e137df52ee7ab7281a1a4ae15db5e6d3bf9ecf554bb1694d363491dd9f09",
+            "pointer": "/components/3"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "d759db724080e372d11982ebb2dfe3526b3858f9dfb924198e02d350b3ac0ec9",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "9644ad2723609346a32986db1017f5adc82b9beb39a9e26c93bd7312ffe6c405",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 3,
+            "evidence_sha256": "bf7ed9a27d8b334d5acbd243ac3091cc1831a5d2ef3548f6319df6dd00249b58",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "12be24bf45eb91f38a3743808654599b7058f50b34e615bb46708827590a01f9",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 5,
+            "evidence_sha256": "fb97a32817ac81276932848f4122b031606c5203f6eb9ceb506e6e25872c388b",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "0ede881b2551527adbabf2dbf23c37eb110a379890c820b2b57a6925814e6813",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "4a9c990ef37beb083204e1a47d296f5b02d7831513620d89258e67730f3f3fba",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "8530e137df52ee7ab7281a1a4ae15db5e6d3bf9ecf554bb1694d363491dd9f09",
+            "pointer": "/components/3"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "d759db724080e372d11982ebb2dfe3526b3858f9dfb924198e02d350b3ac0ec9",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "9644ad2723609346a32986db1017f5adc82b9beb39a9e26c93bd7312ffe6c405",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 3,
+            "evidence_sha256": "bf7ed9a27d8b334d5acbd243ac3091cc1831a5d2ef3548f6319df6dd00249b58",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "12be24bf45eb91f38a3743808654599b7058f50b34e615bb46708827590a01f9",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 5,
+            "evidence_sha256": "fb97a32817ac81276932848f4122b031606c5203f6eb9ceb506e6e25872c388b",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "0ede881b2551527adbabf2dbf23c37eb110a379890c820b2b57a6925814e6813",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "4a9c990ef37beb083204e1a47d296f5b02d7831513620d89258e67730f3f3fba",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "12be24bf45eb91f38a3743808654599b7058f50b34e615bb46708827590a01f9",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "12be24bf45eb91f38a3743808654599b7058f50b34e615bb46708827590a01f9",
+            "pointer": "/components/0"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "environment",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 0,
+              "evidence_sha256": "8530e137df52ee7ab7281a1a4ae15db5e6d3bf9ecf554bb1694d363491dd9f09",
+              "pointer": "/components/2"
+            }
+          ]
+        },
+        {
+          "cause": "input",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 0,
+              "evidence_sha256": "8530e137df52ee7ab7281a1a4ae15db5e6d3bf9ecf554bb1694d363491dd9f09",
+              "pointer": "/components/3"
+            },
+            {
+              "evidence_index": 4,
+              "evidence_sha256": "12be24bf45eb91f38a3743808654599b7058f50b34e615bb46708827590a01f9",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the environment. The Judge attributed a contributing cause to the input. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-1",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-2",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-3",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-4",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-5",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-6",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-7",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-8",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

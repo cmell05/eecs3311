@@ -45,8 +45,8 @@ export GEMINI_MODEL=gemini-3.5-flash-lite
 
 Do not paste keys into prompts, commands containing literal values, reports or
 source. `GEMINI_MODEL` is optional; the name above is the existing default.
-Each evaluation HTTP attempt times out after 15 seconds. Transient responses
-(429/500/502/503/504) allow at most three attempts using the existing client,
+Each evaluation HTTP attempt times out after 15 seconds. Request timeouts and transient HTTP responses
+(429/500/502/503/504) share at most three attempts using the existing client,
 with 500 ms and 1,000 ms backoffs. Permanent HTTP errors are not retried.
 One Input still has a 90-second total budget across all calls, retries and
 structured-command repair, below the transport's 120-second timeout. Timeout

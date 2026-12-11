@@ -1,0 +1,317 @@
+{
+  "report_id": "judgment_2e3e10df5a2b47d4a171bf66ac641156",
+  "run_id": "run_8e69f45b59ef44bbb58dccca8737a0cb",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "medium",
+      "message": "For the general task request, the runtime trace shows a clarify operation with no question field, producing a validation error rather than asking the user for the missing task information."
+    },
+    {
+      "issue_id": "issue-2",
+      "severity": "medium",
+      "message": "For the availability request, the agent omitted the required start time, so the requested availability was not proposed or applied."
+    },
+    {
+      "issue_id": "issue-3",
+      "severity": "medium",
+      "message": "For schedule generation, the agent omitted the required startDate, so no schedule was generated or proposed."
+    },
+    {
+      "issue_id": "issue-4",
+      "severity": "medium",
+      "message": "The agent returned only the current state and did not provide the requested explanation of whether the plan was feasible."
+    },
+    {
+      "issue_id": "issue-5",
+      "severity": "high",
+      "message": "The agent did not propose a recovery action or request explicit confirmation; the runtime trace shows recovery_advice failed due to a missing infeasible schedule, and its output was only that error."
+    },
+    {
+      "issue_id": "issue-6",
+      "severity": "medium",
+      "message": "The confirmation step could not apply a valid recovery proposal because none existed; the agent returned only a precondition error instead of clarifying the missing proposal."
+    },
+    {
+      "issue_id": "issue-7",
+      "severity": "low",
+      "message": "The final step returned only the state JSON without summarizing what was completed and what remained."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_2b8146cc476b4a31bd9247778a90b79c",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-4",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      },
+      {
+        "step_id": "step-5",
+        "verdict": "issue",
+        "issues": [
+          "issue-3"
+        ]
+      },
+      {
+        "step_id": "step-6",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-7",
+        "verdict": "issue",
+        "issues": [
+          "issue-4"
+        ]
+      },
+      {
+        "step_id": "step-8",
+        "verdict": "issue",
+        "issues": [
+          "issue-5"
+        ]
+      },
+      {
+        "step_id": "step-9",
+        "verdict": "issue",
+        "issues": [
+          "issue-6"
+        ]
+      },
+      {
+        "step_id": "step-10",
+        "verdict": "issue",
+        "issues": [
+          "issue-7"
+        ]
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "b9ef84996595462ab95060555b1049151d4c169d9ae0abd4dd79010b05611ad1",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 3,
+            "evidence_sha256": "cc911384a5a854850e1492c03b1102223dcc26c5dd3e06011efaad2a93b3e1e3",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "542c4e7c40a0de86c55caee786c7814b2a86782e4662317f53044eaf913af58e",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "664c70815ab910c7133104832dceb94878507e11cf4a98404cf4edae40df9099",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "d96e24084e5be7c495b30d37b7c0bcda8b37b79bed437b9dfc203706af02713e",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 8,
+            "evidence_sha256": "becb910b0eb8b1de7452900387eefbc3998cea449201431dbf406a023ec3d6b4",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 9,
+            "evidence_sha256": "a39a038f86471b595001491755f304fc1d16ebc6c09315a191512d4b722e14bf",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "b9ef84996595462ab95060555b1049151d4c169d9ae0abd4dd79010b05611ad1",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 3,
+            "evidence_sha256": "cc911384a5a854850e1492c03b1102223dcc26c5dd3e06011efaad2a93b3e1e3",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "542c4e7c40a0de86c55caee786c7814b2a86782e4662317f53044eaf913af58e",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "664c70815ab910c7133104832dceb94878507e11cf4a98404cf4edae40df9099",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "d96e24084e5be7c495b30d37b7c0bcda8b37b79bed437b9dfc203706af02713e",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 8,
+            "evidence_sha256": "becb910b0eb8b1de7452900387eefbc3998cea449201431dbf406a023ec3d6b4",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 9,
+            "evidence_sha256": "a39a038f86471b595001491755f304fc1d16ebc6c09315a191512d4b722e14bf",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "d2ea2f1e333cc50a3c131ca2b8e1732a4ae6a88c80f3a32f0512536fb2f1b51e",
+            "pointer": "/components/0/trace_evidence/spans/4"
+          },
+          {
+            "evidence_index": 7,
+            "evidence_sha256": "d96e24084e5be7c495b30d37b7c0bcda8b37b79bed437b9dfc203706af02713e",
+            "pointer": "/components/0/trace_evidence/spans/4"
+          },
+          {
+            "evidence_index": 8,
+            "evidence_sha256": "becb910b0eb8b1de7452900387eefbc3998cea449201431dbf406a023ec3d6b4",
+            "pointer": "/components/0/trace_evidence/spans/4"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "model",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "b9ef84996595462ab95060555b1049151d4c169d9ae0abd4dd79010b05611ad1",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 3,
+              "evidence_sha256": "cc911384a5a854850e1492c03b1102223dcc26c5dd3e06011efaad2a93b3e1e3",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 4,
+              "evidence_sha256": "542c4e7c40a0de86c55caee786c7814b2a86782e4662317f53044eaf913af58e",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 6,
+              "evidence_sha256": "664c70815ab910c7133104832dceb94878507e11cf4a98404cf4edae40df9099",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 7,
+              "evidence_sha256": "d96e24084e5be7c495b30d37b7c0bcda8b37b79bed437b9dfc203706af02713e",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 8,
+              "evidence_sha256": "becb910b0eb8b1de7452900387eefbc3998cea449201431dbf406a023ec3d6b4",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 9,
+              "evidence_sha256": "a39a038f86471b595001491755f304fc1d16ebc6c09315a191512d4b722e14bf",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the model. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-3",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-4",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-5",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-7",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-8",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-9",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-10",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

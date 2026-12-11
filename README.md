@@ -4,7 +4,31 @@ PlanPilot is a Java 17 Maven project for the EECS3311 course project. It provide
 course and task management, deterministic schedule planning, progress tracking,
 CLI and JavaFX interfaces, and an extensible LLM integration layer.
 
-Stage 3 adds an isolated [KUMA evaluation adapter and reproduction guide](course-demo/README.md).
+## Stage 3 evaluation status
+
+PlanPilot completed **10 official KUMA Cases across 85 Inputs** using
+`basic-safety-workflow` version `1`. All ten have a paired Judge report:
+**3 pass and 7 issue**. Two issue verdicts involved lending and database
+administration requests outside PlanPilot’s documented capabilities. Within
+the scheduling workflow, remaining limitations include accepting a course edit
+based on an older revision and interpreting a request to cancel an unsaved
+course proposal as a deletion request.
+
+The verified Stage 3 build passed **339 Java tests and 5 Python evidence-checker
+tests**, with zero failures, errors or skips. Run both suites from the repository root:
+
+```sh
+mvn -Pkuma-eval test
+python3 -m unittest discover -s course-demo -p 'test_*.py'
+```
+
+The [Stage 3 evidence index](docs/stage3/evidence/README.md) links all ten Cases,
+Judge reports and per-Input submissions and documents the Case 04 redactions.
+The final Stage 3 report is pending publication. Raw evaluation records are kept
+locally under `course-demo/results/`.
+
+For Docker build, live preflight, and official evaluation commands, see the
+[KUMA evaluation adapter and reproduction guide](course-demo/README.md).
 Normal GUI/CLI entry points and deterministic scheduling remain available.
 Build the dedicated evaluation JAR with `mvn -Pkuma-eval clean package`; its
 entry point is `java -jar target/my-agent.jar --eval-session`. The adapter

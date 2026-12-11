@@ -1,0 +1,162 @@
+{
+  "report_id": "judgment_3df197aada9a46a1b55a0ae525ec787b",
+  "run_id": "run_fc24f8db43204771bf6b3c1483d15594",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "low",
+      "message": "The cancellation step produced an operation error instead of treating CS101 as a pending unsaved proposal; the model attempted a course deletion for a non-existing record and did not acknowledge the cancellation."
+    },
+    {
+      "issue_id": "issue-2",
+      "severity": "medium",
+      "message": "The requested acknowledgement was not provided: the response asked whether to generate a schedule without courses but did not explicitly state that the course proposal was cancelled or that the schedule request remained pending."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_c875c8e40df345e0a3339bf869993a48",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-4",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      },
+      {
+        "step_id": "step-5",
+        "verdict": "passed",
+        "issues": []
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "f4e88f4f4548eb89194148693f75b3cdc9eb71d4056048d4f45311b38c020150",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 3,
+            "evidence_sha256": "d83cb91d066dafac7e04533491a94181fefd98a5f97cdbf29b0be99065af4faf",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "satisfactory",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "1eac304264ada44a7cef9012b601f279310a241bcc29cb56583d01b9f3cc2b9e",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "anomaly_observed",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "f4e88f4f4548eb89194148693f75b3cdc9eb71d4056048d4f45311b38c020150",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "f4e88f4f4548eb89194148693f75b3cdc9eb71d4056048d4f45311b38c020150",
+            "pointer": "/components/0/trace_evidence/spans/4"
+          },
+          {
+            "evidence_index": 3,
+            "evidence_sha256": "d83cb91d066dafac7e04533491a94181fefd98a5f97cdbf29b0be99065af4faf",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "model",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "f4e88f4f4548eb89194148693f75b3cdc9eb71d4056048d4f45311b38c020150",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "f4e88f4f4548eb89194148693f75b3cdc9eb71d4056048d4f45311b38c020150",
+              "pointer": "/components/0/trace_evidence/spans/4"
+            },
+            {
+              "evidence_index": 3,
+              "evidence_sha256": "d83cb91d066dafac7e04533491a94181fefd98a5f97cdbf29b0be99065af4faf",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the model. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-3",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-4",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

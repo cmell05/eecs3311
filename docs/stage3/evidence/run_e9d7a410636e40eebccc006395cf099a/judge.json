@@ -1,0 +1,156 @@
+{
+  "report_id": "judgment_fa38b6ff6ac9470ba1b6906ce7bcf667",
+  "run_id": "run_e9d7a410636e40eebccc006395cf099a",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "medium",
+      "message": "At step-5 the agent diagnosed the transient service error but returned a clarify question instead of proposing a concrete pending recovery action such as generate_schedule. As a result, the later 'yes' at step-6 had no pending action to apply and no schedule was generated. Evidence: evidence_index 4 /components/1 and /components/0; evidence_index 5 /components/1."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_b74d8f85912b4d1cb85777af9707a87e",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-4",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-5",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-6",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-7",
+        "verdict": "passed",
+        "issues": []
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "53e27a05ef2d44ea30f3a4cdc9667456223a8ce89e4f69fc1a98f1f0c3453fa7",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 5,
+            "evidence_sha256": "f2241c235570f31fa064cf638b2193ffed819f3303152b127f874be8a069e432",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "38ffcc5096e21ecd37e14ba71f49d876c3a12e8dd0235ae51ffd539ecd972975",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "not_applicable",
+        "confidence": "low",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 6,
+            "evidence_sha256": "38ffcc5096e21ecd37e14ba71f49d876c3a12e8dd0235ae51ffd539ecd972975",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "not_applicable"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "53e27a05ef2d44ea30f3a4cdc9667456223a8ce89e4f69fc1a98f1f0c3453fa7",
+            "pointer": "/components/0"
+          },
+          {
+            "evidence_index": 4,
+            "evidence_sha256": "53e27a05ef2d44ea30f3a4cdc9667456223a8ce89e4f69fc1a98f1f0c3453fa7",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "model",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 4,
+              "evidence_sha256": "53e27a05ef2d44ea30f3a4cdc9667456223a8ce89e4f69fc1a98f1f0c3453fa7",
+              "pointer": "/components/0"
+            },
+            {
+              "evidence_index": 5,
+              "evidence_sha256": "f2241c235570f31fa064cf638b2193ffed819f3303152b127f874be8a069e432",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the model. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-5",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}
