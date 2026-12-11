@@ -24,7 +24,8 @@ python3 -m unittest discover -s course-demo -p 'test_*.py'
 
 The [Stage 3 evidence index](docs/stage3/evidence/README.md) links all ten Cases,
 Judge reports and per-Input submissions and documents the Case 04 redactions.
-The final Stage 3 report is pending publication. Raw evaluation records are kept
+The [final Stage 3 report](docs/stage3/stage3-report.pdf) analyzes all ten Cases.
+Raw evaluation records are kept
 locally under `course-demo/results/`.
 
 For Docker build, live preflight, and official evaluation commands, see the
